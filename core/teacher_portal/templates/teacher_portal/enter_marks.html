@@ -1,0 +1,183 @@
+{% extends 'teacher_portal/base.html' %}
+
+{% block title %}Enter Marks - {{ subject.name }} ({{ class_name }}){% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">Enter Marks</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group me-2">
+            <span class="btn btn-sm btn-outline-secondary"><i class="bi bi-journal-text me-2"></i>{{ subject.name }}</span>
+            <span class="btn btn-sm btn-outline-secondary"><i class="bi bi-easel me-2"></i>{{ class_name }}</span>
+        </div>
+    </div>
+</div>
+
+<!-- Submission Status Alert -->
+{% if submission_blocked %}
+<div class="alert alert-warning d-flex align-items-center" role="alert">
+    <i class="bi bi-exclamation-triangle-fill me-2"></i>
+    <div>
+        <strong>Submission Blocked:</strong> You have already submitted marks for this subject and exam type. 
+        Submitted on {{ existing_submission.submitted_at|date:"M d, Y \a\t H:i" }}. 
+        Contact an administrator to enable resubmission.
+    </div>
+</div>
+{% endif %}
+
+<!-- Academic Year Info -->
+<div class="alert alert-info d-flex align-items-center mb-4" role="alert">
+    <i class="bi bi-calendar-event me-2"></i>
+    <div>Academic Year: <strong>{{ current_academic_year.year }}</strong></div>
+</div>
+
+<!-- Student Search Form -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="bi bi-search me-2"></i>Find Student</h5>
+    </div>
+    <div class="card-body">
+        <form method="get" class="mb-0">
+            <div class="row g-3 align-items-end">
+                <div class="col-md-4">
+                    <label for="exam_type_select" class="form-label">Exam Type</label>
+                    <select name="exam_type" id="exam_type_select" class="form-select" required {% if submission_blocked %}disabled{% endif %}>
+                        <option value="">Select Exam...</option>
+                        {% for exam_type in exam_types %}
+                            <option value="{{ exam_type.id }}" 
+                                {% if exam_type.id|stringformat:"s" == selected_exam_type_id %}selected{% endif %}
+                                {% if exam_type.id in submitted_exam_types %}data-submitted="true"{% endif %}>
+                                {{ exam_type.name }}
+                                {% if exam_type.id in submitted_exam_types %}
+                                    {% if exam_type.id in resubmittable_exam_types %}
+                                        🔄 (Can Resubmit)
+                                    {% else %}
+                                        ✓ (Submitted)
+                                    {% endif %}
+                                {% endif %}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label for="admission_number_input" class="form-label">Admission Number</label>
+                    <input type="text" name="admission_number" id="admission_number_input" class="form-control" 
+                           value="{{ admission_number|default:'' }}" placeholder="Enter admission no..." 
+                           {% if submission_blocked %}disabled{% endif %}>
+                </div>
+                <div class="col-md-4">
+                    <button type="submit" class="btn btn-primary w-100" {% if submission_blocked %}disabled{% endif %}>
+                        <i class="bi bi-search me-2"></i>Find Student
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% if error %}
+    <div class="alert alert-danger d-flex align-items-center" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+        <div>{{ error }}</div>
+    </div>
+{% endif %}
+
+<!-- Marks Entry Form for a Found Student -->
+{% if student and form %}
+    <div class="card shadow-sm mb-4">
+        <div class="card-header">
+            <h5 class="mb-0"><i class="bi bi-pencil-square me-2"></i>Enter Marks for {{ student.get_full_name }}</h5>
+            {% if selected_exam_type_id|add:0 in submitted_exam_types %}
+                {% if selected_exam_type_id|add:0 in resubmittable_exam_types %}
+                    <small class="text-success"><i class="bi bi-arrow-repeat me-1"></i>Resubmission approved by admin</small>
+                {% else %}
+                    <small class="text-warning"><i class="bi bi-check-circle-fill me-1"></i>Marks already submitted for this exam type</small>
+                {% endif %}
+            {% endif %}
+        </div>
+        <div class="card-body">
+            {% if selected_exam_type_id|add:0 in submitted_exam_types and selected_exam_type_id|add:0 not in resubmittable_exam_types %}
+                <div class="alert alert-warning" role="alert">
+                    <i class="bi bi-info-circle me-2"></i>
+                    You have already submitted marks for this exam type. Contact an administrator to enable resubmission.
+                </div>
+            {% else %}
+                {% if selected_exam_type_id|add:0 in resubmittable_exam_types %}
+                    <div class="alert alert-success" role="alert">
+                        <i class="bi bi-check-circle me-2"></i>
+                        Resubmission has been approved by an administrator. You can now modify and resubmit marks for this exam type.
+                    </div>
+                {% endif %}
+                <form method="post" class="mb-0">
+                    {% csrf_token %}
+                    {{ form.as_p }}
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-success"><i class="bi bi-plus-circle-fill me-2"></i>Add to Pending List</button>
+                    </div>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+{% endif %}
+
+<!-- Pending Marks Table and Final Submission -->
+{% if pending_marks %}
+    <div class="card shadow-sm">
+        <div class="card-header">
+            <h5 class="mb-0"><i class="bi bi-list-check me-2"></i>Pending Marks to Submit</h5>
+        </div>
+        <div class="card-body">
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="exam_type_id" value="{{ selected_exam_type_id }}">
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>Student Name</th>
+                                <th>Marks Obtained</th>
+                                <th>Grade</th>
+                                <th>Total Marks</th>
+                                <th>Remark</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for mark in pending_marks %}
+                                <tr>
+                                    <td>{{ mark.student_name }}</td>
+                                    <td>{{ mark.marks_obtained }}</td>
+                                    <td>{{ mark.grade }}</td>
+                                    <td>{{ mark.total_marks }}</td>
+                                    <td>{{ mark.remark }}</td>
+                                    <td>
+                                        <a href="{% url 'teacher_portal:edit_pending_mark' class_name=class_name subject_id=subject.id student_id=mark.student_id %}" class="btn btn-sm btn-outline-warning me-1"><i class="bi bi-pencil-fill"></i></a>
+                                        <a href="{% url 'teacher_portal:delete_pending_mark' class_name=class_name subject_id=subject.id student_id=mark.student_id %}" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash-fill"></i></a>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="d-grid mt-3">
+                    {% if selected_exam_type_id|add:0 in submitted_exam_types and selected_exam_type_id|add:0 not in resubmittable_exam_types %}
+                        <button type="button" class="btn btn-secondary btn-lg" disabled>
+                            <i class="bi bi-check-circle-fill me-2"></i>Already Submitted
+                        </button>
+                    {% else %}
+                        {% if selected_exam_type_id|add:0 in resubmittable_exam_types %}
+                            <button type="submit" name="submit_all" class="btn btn-warning btn-lg">
+                                <i class="bi bi-arrow-repeat me-2"></i>Resubmit All Marks
+                            </button>
+                        {% else %}
+                            <button type="submit" name="submit_all" class="btn btn-primary btn-lg">
+                                <i class="bi bi-check-circle-fill me-2"></i>Submit All Marks
+                            </button>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+    </div>
+{% endif %}
+{% endblock %}

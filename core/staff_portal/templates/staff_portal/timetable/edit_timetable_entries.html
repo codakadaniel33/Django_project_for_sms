@@ -1,0 +1,300 @@
+{% extends 'staff_portal/base.html' %}
+{% load static %}
+
+{% block title %}Edit Timetable - {{ timetable.student_class }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <!-- Header -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h2 class="mb-1">Edit {{ timetable.student_class }} Timetable</h2>
+                    <p class="text-muted mb-0">
+                        {{ timetable.academic_year.year }} - {{ timetable.get_term_display }}
+                    </p>
+                </div>
+                <div>
+                    <a href="{% url 'staff_portal:view_timetable' timetable.id %}" class="btn btn-info me-2">
+                        <i class="bi bi-eye"></i> Preview
+                    </a>
+                    <a href="{% url 'staff_portal:manage_timetables' %}" class="btn btn-secondary">
+                        <i class="bi bi-arrow-left"></i> Back
+                    </a>
+                </div>
+            </div>
+
+            <!-- Day Selection Tabs -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <ul class="nav nav-pills justify-content-center" id="dayTabs" role="tablist">
+                        {% for day_value, day_name in days %}
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link {% if forloop.first %}active{% endif %}" 
+                                    id="day-{{ day_value }}-tab" 
+                                    data-bs-toggle="pill" 
+                                    data-bs-target="#day-{{ day_value }}" 
+                                    type="button" 
+                                    role="tab">
+                                {{ day_name }}
+                            </button>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Day Content -->
+            <div class="tab-content" id="dayTabsContent">
+                {% for day_value, day_name in days %}
+                <div class="tab-pane fade {% if forloop.first %}show active{% endif %}" 
+                     id="day-{{ day_value }}" 
+                     role="tabpanel">
+                     
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">{{ day_name }} Schedule</h5>
+                        </div>
+                        <div class="card-body">
+                            <form method="post" class="day-form" data-day="{{ day_value }}">
+                                {% csrf_token %}
+                                <input type="hidden" name="selected_day" value="{{ day_value }}">
+                                
+                                <div class="row">
+                                    {% for time_slot in time_slots %}
+                                    <div class="col-12 mb-3">
+                                        <div class="card {% if time_slot.is_break %}border-warning{% else %}border-primary{% endif %}">
+                                            <div class="card-header {% if time_slot.is_break %}bg-warning bg-opacity-10{% else %}bg-primary bg-opacity-10{% endif %}">
+                                                <div class="d-flex justify-content-between align-items-center">
+                                                    <h6 class="mb-0">
+                                                        {% if time_slot.is_break %}
+                                                            <i class="bi bi-cup-hot text-warning"></i>
+                                                        {% else %}
+                                                            <i class="bi bi-clock text-primary"></i>
+                                                        {% endif %}
+                                                        {{ time_slot.name }}
+                                                    </h6>
+                                                    <small class="text-muted">
+                                                        {{ time_slot.start_time|time:"H:i" }} - {{ time_slot.end_time|time:"H:i" }}
+                                                    </small>
+                                                </div>
+                                            </div>
+                                            <div class="card-body">
+                                                {% if time_slot.is_break %}
+                                                    <div class="text-center text-muted">
+                                                        <i class="bi bi-cup-hot display-6"></i>
+                                                        <p class="mt-2">Break Period - No subject assignment needed</p>
+                                                    </div>
+                                                {% else %}
+                                                    <div class="row">
+                                                        <div class="col-md-6 mb-3">
+                                                            <label class="form-label">Subject</label>
+                                                            <select name="subject_{{ time_slot.id }}" 
+                                                                    class="form-select subject-select" 
+                                                                    data-timeslot="{{ time_slot.id }}"
+                                                                    data-day="{{ day_value }}">
+                                                                <option value="">-- Select Subject --</option>
+                                                                {% for subject in subjects %}
+                                                                <option value="{{ subject.id }}"
+                                                                    {% for entry in existing_entries %}
+                                                                        {% if entry.day == day_value and entry.time_slot.id == time_slot.id and entry.subject.id == subject.id %}
+                                                                            selected
+                                                                        {% endif %}
+                                                                    {% endfor %}>
+                                                                    {{ subject.name }}
+                                                                </option>
+                                                                {% endfor %}
+                                                            </select>
+                                                        </div>
+                                                        
+                                                        <div class="col-md-6 mb-3">
+                                                            <label class="form-label">Teacher</label>
+                                                            <select name="teacher_{{ time_slot.id }}" 
+                                                                    class="form-select teacher-select"
+                                                                    data-timeslot="{{ time_slot.id }}"
+                                                                    data-day="{{ day_value }}">
+                                                                <option value="">-- Select Teacher --</option>
+                                                                {% for teacher in teachers %}
+                                                                <option value="{{ teacher.id }}"
+                                                                    {% for entry in existing_entries %}
+                                                                        {% if entry.day == day_value and entry.time_slot.id == time_slot.id and entry.teacher.id == teacher.id %}
+                                                                            selected
+                                                                        {% endif %}
+                                                                    {% endfor %}>
+                                                                    {{ teacher.get_full_name|default:teacher.username }}
+                                                                </option>
+                                                                {% endfor %}
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                    
+                                                    <div class="row">
+                                                        <div class="col-md-6 mb-3">
+                                                            <label class="form-label">Room/Venue (Optional)</label>
+                                                            <input type="text" 
+                                                                   name="room_{{ time_slot.id }}" 
+                                                                   class="form-control"
+                                                                   placeholder="e.g., Room 101, Lab A"
+                                                                   value="{% for entry in existing_entries %}{% if entry.day == day_value and entry.time_slot.id == time_slot.id %}{{ entry.room|default:'' }}{% endif %}{% endfor %}">
+                                                        </div>
+                                                        
+                                                        <div class="col-md-6 mb-3 d-flex align-items-end">
+                                                            <button type="button" 
+                                                                    class="btn btn-outline-danger btn-sm clear-entry-btn"
+                                                                    data-timeslot="{{ time_slot.id }}">
+                                                                <i class="bi bi-x-circle"></i> Clear Entry
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                                
+                                <div class="d-flex justify-content-between mt-4">
+                                    <button type="button" class="btn btn-outline-secondary" onclick="clearAllEntries('{{ day_value }}')">
+                                        <i class="bi bi-x-circle"></i> Clear All
+                                    </button>
+                                    <button type="submit" class="btn btn-success">
+                                        <i class="bi bi-check-circle"></i> Save {{ day_name }} Schedule
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Handle subject selection change to filter teachers
+    document.querySelectorAll('.subject-select').forEach(select => {
+        select.addEventListener('change', function() {
+            const subjectId = this.value;
+            const timeslot = this.dataset.timeslot;
+            const day = this.dataset.day;
+            const teacherSelect = document.querySelector(`select[name="teacher_${timeslot}"]`);
+            
+            if (subjectId) {
+                // Fetch teachers for this subject
+                fetch(`{% url 'staff_portal:get_teachers_for_subject' 0 %}`.replace('0', subjectId))
+                    .then(response => response.json())
+                    .then(data => {
+                        teacherSelect.innerHTML = '<option value="">-- Select Teacher --</option>';
+                        data.teachers.forEach(teacher => {
+                            const option = document.createElement('option');
+                            option.value = teacher.id;
+                            option.textContent = teacher.name;
+                            teacherSelect.appendChild(option);
+                        });
+                    })
+                    .catch(error => {
+                        console.error('Error fetching teachers:', error);
+                    });
+            } else {
+                teacherSelect.innerHTML = '<option value="">-- Select Teacher --</option>';
+            }
+        });
+    });
+    
+    // Handle clear entry buttons
+    document.querySelectorAll('.clear-entry-btn').forEach(button => {
+        button.addEventListener('click', function() {
+            const timeslot = this.dataset.timeslot;
+            const subjectSelect = document.querySelector(`select[name="subject_${timeslot}"]`);
+            const teacherSelect = document.querySelector(`select[name="teacher_${timeslot}"]`);
+            const roomInput = document.querySelector(`input[name="room_${timeslot}"]`);
+            
+            subjectSelect.value = '';
+            teacherSelect.innerHTML = '<option value="">-- Select Teacher --</option>';
+            roomInput.value = '';
+        });
+    });
+    
+    // Handle form submission
+    document.querySelectorAll('.day-form').forEach(form => {
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            const day = this.dataset.day;
+            
+            fetch(window.location.href, {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showSuccessAlert('Success!', `${day} schedule saved successfully!`);
+                } else {
+                    showErrorAlert('Error!', data.message || 'Failed to save schedule');
+                }
+            })
+            .catch(error => {
+                showErrorAlert('Error!', 'An error occurred while saving the schedule');
+            });
+        });
+    });
+});
+
+function clearAllEntries(day) {
+    const dayPanel = document.getElementById(`day-${day}`);
+    const subjectSelects = dayPanel.querySelectorAll('.subject-select');
+    const teacherSelects = dayPanel.querySelectorAll('.teacher-select');
+    const roomInputs = dayPanel.querySelectorAll('input[type="text"]');
+    
+    subjectSelects.forEach(select => select.value = '');
+    teacherSelects.forEach(select => {
+        select.innerHTML = '<option value="">-- Select Teacher --</option>';
+    });
+    roomInputs.forEach(input => input.value = '');
+}
+</script>
+
+<style>
+.nav-pills .nav-link {
+    color: #6c757d;
+    border-radius: 25px;
+    margin: 0 5px;
+}
+
+.nav-pills .nav-link.active {
+    background-color: #0d6efd;
+}
+
+.card {
+    box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+}
+
+.subject-select, .teacher-select {
+    transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+}
+
+.subject-select:focus, .teacher-select:focus {
+    border-color: #86b7fe;
+    box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+}
+
+@media (max-width: 768px) {
+    .nav-pills {
+        flex-wrap: wrap;
+    }
+    
+    .nav-pills .nav-link {
+        margin: 2px;
+        font-size: 0.9rem;
+    }
+}
+</style>
+{% endblock %}

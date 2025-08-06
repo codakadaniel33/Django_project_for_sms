@@ -1,0 +1,129 @@
+{% extends 'teacher_portal/base.html' %}
+{% load static %}
+
+{% block title %}Reply to Message - Teacher Portal{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2><i class="bi bi-reply"></i> Reply to Message</h2>
+                <a href="{% url 'teacher_portal:message_detail' message.id %}" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left"></i> Back to Message
+                </a>
+            </div>
+
+            <!-- Original Message -->
+            <div class="card mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="bi bi-envelope"></i> Original Message</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <strong>From:</strong> {{ message.sender.name }}
+                        </div>
+                        <div class="col-md-6">
+                            <strong>Date:</strong> {{ message.created_at|date:"M d, Y g:i A" }}
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <strong>Priority:</strong>
+                            <span class="badge 
+                                {% if message.priority == 'urgent' %}bg-danger
+                                {% elif message.priority == 'high' %}bg-warning
+                                {% elif message.priority == 'normal' %}bg-info
+                                {% else %}bg-secondary{% endif %}">
+                                {{ message.get_priority_display }}
+                            </span>
+                        </div>
+                        <div class="col-md-6">
+                            <strong>Subject:</strong> {{ message.title }}
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-12">
+                            <strong>Message:</strong>
+                            <div class="mt-2 p-3 bg-light rounded">
+                                {{ message.content|linebreaks }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Reply Form -->
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="bi bi-pencil"></i> Your Reply</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label for="reply_content" class="form-label">Reply Message <span class="text-danger">*</span></label>
+                            <textarea class="form-control" id="reply_content" name="reply_content" rows="8" 
+                                      placeholder="Type your reply to the admin here..." required></textarea>
+                            <div class="form-text">
+                                <i class="bi bi-info-circle"></i> Your reply will be sent to the admin who sent this message.
+                            </div>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between">
+                            <a href="{% url 'teacher_portal:message_detail' message.id %}" class="btn btn-outline-secondary">
+                                <i class="bi bi-x-circle"></i> Cancel
+                            </a>
+                            <button type="submit" class="btn btn-success">
+                                <i class="bi bi-send"></i> Send Reply
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Reply Guidelines -->
+            <div class="card mt-4">
+                <div class="card-body">
+                    <h6 class="card-title"><i class="bi bi-lightbulb"></i> Reply Guidelines</h6>
+                    <ul class="mb-0">
+                        <li>Be professional and respectful in your communication</li>
+                        <li>Provide clear and specific information when addressing issues</li>
+                        <li>Include relevant details that will help the admin understand your situation</li>
+                        <li>Your reply will be marked as "Pending" until the admin reads it</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.card-header {
+    border-bottom: 2px solid rgba(0,0,0,0.1);
+}
+
+.reply-content {
+    background-color: #f8f9fa;
+    padding: 15px;
+    border-radius: 8px;
+    border-left: 4px solid #007bff;
+}
+
+.form-control:focus {
+    border-color: #28a745;
+    box-shadow: 0 0 0 0.2rem rgba(40, 167, 69, 0.25);
+}
+
+.btn-success:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(40, 167, 69, 0.3);
+}
+
+.card {
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    border: none;
+}
+</style>
+{% endblock %}

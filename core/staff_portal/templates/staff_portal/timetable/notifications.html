@@ -1,0 +1,238 @@
+{% extends 'staff_portal/base.html' %}
+{% load static %}
+
+{% block title %}Timetable Notifications{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2 class="mb-0">Timetable Notifications</h2>
+                <div>
+                    <span class="badge bg-success me-2">{{ total_notifications }} total</span>
+                    <a href="{% url 'staff_portal:manage_timetables' %}" class="btn btn-outline-primary">
+                        <i class="bi bi-arrow-left"></i> Back to Timetables
+                    </a>
+                </div>
+            </div>
+
+            <!-- Notifications List -->
+            {% if page_obj %}
+                <div class="row">
+                    {% for notification in page_obj %}
+                    <div class="col-12 mb-3">
+                        <div class="card notification-card">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div class="flex-grow-1">
+                                        <div class="d-flex align-items-center mb-2">
+                                            <span class="badge bg-{% if notification.notification_type == 'new_timetable' %}success{% elif notification.notification_type == 'update' %}warning{% else %}info{% endif %} me-2">
+                                                {% if notification.notification_type == 'new_timetable' %}
+                                                    <i class="bi bi-plus-circle"></i> New Timetable
+                                                {% elif notification.notification_type == 'update' %}
+                                                    <i class="bi bi-pencil"></i> Updated
+                                                {% else %}
+                                                    <i class="bi bi-info-circle"></i> Info
+                                                {% endif %}
+                                            </span>
+                                            <small class="text-muted">
+                                                Sent {{ notification.created_at|date:"M d, Y H:i" }}
+                                            </small>
+                                        </div>
+                                        
+                                        <h6 class="card-title mb-2">
+                                            {{ notification.title }}
+                                        </h6>
+                                        
+                                        <p class="card-text text-muted mb-2">
+                                            {{ notification.message|truncatewords:30 }}
+                                        </p>
+                                        
+                                        {% if notification.timetable %}
+                                        <div class="timetable-info mb-2">
+                                            <small class="text-muted">
+                                                <i class="bi bi-calendar3"></i> 
+                                                <strong>{{ notification.timetable.student_class }}</strong> - 
+                                                {{ notification.timetable.academic_year.year }} 
+                                                {{ notification.timetable.get_term_display }}
+                                            </small>
+                                        </div>
+                                        {% endif %}
+
+                                        <!-- Read Statistics -->
+                                        <div class="read-stats mt-3">
+                                            <div class="row">
+                                                <div class="col-md-6">
+                                                    <div class="d-flex align-items-center">
+                                                        <i class="bi bi-people text-muted me-2"></i>
+                                                        <span class="text-muted">Recipients: </span>
+                                                        <span class="fw-bold ms-1">{{ notification.total_recipients }}</span>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <div class="d-flex align-items-center">
+                                                        <i class="bi bi-check-circle text-success me-2"></i>
+                                                        <span class="text-muted">Read: </span>
+                                                        <span class="fw-bold ms-1 text-success">{{ notification.read_count }}</span>
+                                                        <span class="text-muted ms-1">({{ notification.read_percentage|floatformat:0 }}%)</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            
+                                            <!-- Progress Bar -->
+                                            <div class="progress mt-2" style="height: 6px;">
+                                                <div class="progress-bar bg-success" 
+                                                     role="progressbar" 
+                                                     style="width: {{ notification.read_percentage }}%"
+                                                     aria-valuenow="{{ notification.read_percentage }}" 
+                                                     aria-valuemin="0" 
+                                                     aria-valuemax="100">
+                                                </div>
+                                            </div>
+                                            
+                                            {% if notification.unread_count > 0 %}
+                                            <small class="text-warning mt-1 d-block">
+                                                <i class="bi bi-exclamation-triangle"></i>
+                                                {{ notification.unread_count }} teacher(s) haven't read this notification yet
+                                            </small>
+                                            {% else %}
+                                            <small class="text-success mt-1 d-block">
+                                                <i class="bi bi-check-all"></i>
+                                                All teachers have read this notification
+                                            </small>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="notification-actions">
+                                        <div class="btn-group-vertical" role="group">
+                                            {% if notification.timetable %}
+                                            <a href="{% url 'staff_portal:view_timetable' notification.timetable.id %}" 
+                                               class="btn btn-sm btn-outline-primary mb-1">
+                                                <i class="bi bi-calendar3"></i> View Timetable
+                                            </a>
+                                            {% endif %}
+                                            
+                                            <div class="btn-group" role="group">
+                                                <button type="button" 
+                                                        class="btn btn-sm btn-outline-info"
+                                                        data-bs-toggle="tooltip"
+                                                        title="Sent by {{ notification.sent_by.get_full_name }}">
+                                                    <i class="bi bi-person"></i>
+                                                </button>
+                                                
+                                                {% if notification.unread_count > 0 %}
+                                                <button type="button" 
+                                                        class="btn btn-sm btn-outline-warning"
+                                                        data-bs-toggle="tooltip"
+                                                        title="{{ notification.unread_count }} unread">
+                                                    <i class="bi bi-bell"></i>
+                                                </button>
+                                                {% else %}
+                                                <button type="button" 
+                                                        class="btn btn-sm btn-outline-success"
+                                                        data-bs-toggle="tooltip"
+                                                        title="All read">
+                                                    <i class="bi bi-check-all"></i>
+                                                </button>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <!-- Pagination -->
+                {% if page_obj.has_other_pages %}
+                <nav aria-label="Notifications pagination">
+                    <ul class="pagination justify-content-center">
+                        {% if page_obj.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page=1">First</a>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_obj.previous_page_number }}">Previous</a>
+                            </li>
+                        {% endif %}
+
+                        <li class="page-item active">
+                            <span class="page-link">{{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+                        </li>
+
+                        {% if page_obj.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_obj.next_page_number }}">Next</a>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}">Last</a>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+                {% endif %}
+
+            {% else %}
+                <div class="card">
+                    <div class="card-body text-center py-5">
+                        <i class="bi bi-bell-slash display-1 text-muted"></i>
+                        <h4 class="mt-3 text-muted">No Notifications Sent</h4>
+                        <p class="text-muted">
+                            You haven't sent any timetable notifications yet. 
+                            Create a timetable and send notifications to teachers.
+                        </p>
+                        <a href="{% url 'staff_portal:manage_timetables' %}" class="btn btn-success">
+                            <i class="bi bi-calendar3"></i> Manage Timetables
+                        </a>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<style>
+.notification-card {
+    border-left: 4px solid #28a745;
+    transition: all 0.3s ease;
+}
+
+.notification-card:hover {
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    transform: translateY(-2px);
+}
+
+.read-stats {
+    background-color: #f8f9fa;
+    padding: 15px;
+    border-radius: 8px;
+    border: 1px solid #e9ecef;
+}
+
+.progress {
+    background-color: #e9ecef;
+}
+
+.btn-group-vertical .btn {
+    border-radius: 4px !important;
+}
+
+.notification-actions {
+    min-width: 120px;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize tooltips
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+});
+</script>
+{% endblock %}

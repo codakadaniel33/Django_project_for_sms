@@ -1,0 +1,459 @@
+{% extends 'teacher_portal/base.html' %}
+
+{% block title %}{{ class_name }} Students - {{ subject.name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">Enter Marks - {{ class_name }} - {{ subject.name }}</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group me-2">
+            <span class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-calendar-event me-2"></i>{{ current_academic_year.year }}
+            </span>
+        </div>
+    </div>
+</div>
+
+<!-- Exam Type Selection -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="bi bi-list-check me-2"></i>Select Exam Type</h5>
+    </div>
+    <div class="card-body">
+        <div class="btn-group" role="group" id="examTypeButtons">
+            {% for exam_type in exam_types %}
+                <button type="button" 
+                        class="btn {% if forloop.first %}btn-primary active{% else %}btn-outline-primary{% endif %} exam-type-btn" 
+                        data-exam-type-id="{{ exam_type.id }}"
+                        data-exam-type-name="{{ exam_type.name }}">
+                    {{ exam_type.name }}
+                    {% if exam_type.id in submitted_exam_types %}
+                        {% if exam_type.id in resubmittable_exam_types %}
+                            <span class="badge bg-warning ms-1">🔄</span>
+                        {% else %}
+                            <span class="badge bg-success ms-1">✓</span>
+                        {% endif %}
+                    {% endif %}
+                </button>
+            {% endfor %}
+        </div>
+        <div class="mt-2">
+            <small class="text-muted">
+                <span class="badge bg-success me-1">✓</span> Submitted 
+                <span class="badge bg-warning me-1">🔄</span> Can Resubmit
+            </small>
+        </div>
+    </div>
+</div>
+
+<!-- Marks Entry Form -->
+<form method="post" id="batchMarksForm">
+    {% csrf_token %}
+    <input type="hidden" name="exam_type_id" id="selectedExamTypeInput">
+    
+    <div class="card shadow-sm">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="mb-0"><i class="bi bi-people-fill me-2"></i>Students in {{ class_name }}</h5>
+            <span class="badge bg-primary">{{ students.count }} Students</span>
+        </div>
+        <div class="card-body">
+            <!-- Submission Status Alert -->
+            <div id="submissionStatusAlert" class="alert d-none" role="alert">
+                <i class="bi bi-info-circle me-2"></i>
+                <span id="submissionStatusMessage"></span>
+            </div>
+            
+            {% if students %}
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover">
+                        <thead class="table-dark">
+                            <tr>
+                                <th width="5%">#</th>
+                                <th width="15%">Admission No.</th>
+                                <th width="25%">Student Name</th>
+                                <th width="15%">Current Marks</th>
+                                <th width="15%">Marks Obtained</th>
+                                <th width="10%">Total Marks</th>
+                                <th width="10%">Grade</th>
+                                <th width="5%">Present</th>
+                            </tr>
+                        </thead>
+                        <tbody id="studentsTableBody">
+                            {% for student in students %}
+                                <tr class="student-row" data-student-id="{{ student.id }}">
+                                    <td>{{ forloop.counter }}</td>
+                                    <td>
+                                        <span class="fw-bold">{{ student.admission_number }}</span>
+                                    </td>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="bg-primary rounded-circle me-2 d-flex align-items-center justify-content-center" 
+                                                 style="width: 32px; height: 32px;">
+                                                <span class="text-white fw-bold">{{ student.name|first|upper }}</span>
+                                            </div>
+                                            <div>
+                                                <div class="fw-bold">{{ student.name }}</div>
+                                                <small class="text-muted">{{ student.student_class }}</small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="current-marks-cell" data-student-id="{{ student.id }}">
+                                        <span class="text-muted">Select exam type</span>
+                                    </td>
+                                    <td>
+                                        <input type="number" 
+                                               class="form-control form-control-sm marks-input" 
+                                               name="marks_{{ student.id }}"
+                                               data-student-id="{{ student.id }}"
+                                               min="0" max="100" 
+                                               placeholder="0"
+                                               disabled>
+                                    </td>
+                                    <td>
+                                        <input type="number" 
+                                               class="form-control form-control-sm total-marks-input" 
+                                               name="total_marks_{{ student.id }}"
+                                               data-student-id="{{ student.id }}"
+                                               value="100" 
+                                               min="1"
+                                               disabled>
+                                    </td>
+                                    <td class="grade-cell" data-student-id="{{ student.id }}">
+                                        <span class="badge bg-secondary">-</span>
+                                    </td>
+                                    <td>
+                                        <select class="form-select form-select-sm present-dropdown" 
+                                                name="present_{{ student.id }}"
+                                                data-student-id="{{ student.id }}"
+                                                disabled>
+                                            <option value="present" selected>✓ Present</option>
+                                            <option value="absent">✗ Absent</option>
+                                        </select>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div class="d-grid mt-4">
+                    <button type="submit" class="btn btn-success btn-lg" id="submitAllMarksBtn" disabled>
+                        <i class="bi bi-check-circle-fill me-2"></i>Submit All Marks
+                    </button>
+                </div>
+            {% else %}
+                <div class="text-center py-5">
+                    <i class="bi bi-people display-1 text-muted"></i>
+                    <h4 class="mt-3 text-muted">No Students Found</h4>
+                    <p class="text-muted">No students are registered in {{ class_name }}.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</form>
+
+
+
+
+
+<!-- Data for JavaScript -->
+{{ existing_marks|json_script:"existing-marks-data" }}
+{{ submission_status|json_script:"submission-status-data" }}
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const existingMarksData = JSON.parse(document.getElementById('existing-marks-data').textContent);
+    const submissionStatusData = JSON.parse(document.getElementById('submission-status-data').textContent);
+    
+
+    
+    let selectedExamTypeId = null;
+    let selectedExamTypeName = null;
+    let currentMarks = existingMarksData;
+    
+    // Function to update student table based on selected exam type
+    function updateStudentTable() {
+        if (!selectedExamTypeId) return;
+        
+        // Update hidden input
+        document.getElementById('selectedExamTypeInput').value = selectedExamTypeId;
+        
+        // Enable all input fields
+        document.querySelectorAll('.marks-input, .total-marks-input, .present-dropdown').forEach(input => {
+            input.disabled = false;
+        });
+        
+        // Enable submit button
+        const submitBtn = document.getElementById('submitAllMarksBtn');
+        submitBtn.disabled = false;
+        
+        // Update current marks display and populate existing marks
+        document.querySelectorAll('.student-row').forEach(row => {
+            const studentId = row.dataset.studentId;
+            const currentMarksCell = row.querySelector('.current-marks-cell');
+            const marksInput = row.querySelector('.marks-input');
+            const totalMarksInput = row.querySelector('.total-marks-input');
+            const gradeCell = row.querySelector('.grade-cell');
+            const presentDropdown = row.querySelector('.present-dropdown');
+            
+            // Check if marks exist for this student and exam type
+            const existingMark = currentMarks[selectedExamTypeId] && currentMarks[selectedExamTypeId][studentId];
+            
+            if (existingMark) {
+                // Show existing marks
+                currentMarksCell.innerHTML = `<span class="badge bg-info">${existingMark.marks_obtained}/${existingMark.total_marks}</span>`;
+                marksInput.value = existingMark.marks_obtained;
+                totalMarksInput.value = existingMark.total_marks;
+                gradeCell.innerHTML = `<span class="badge bg-${getGradeBadgeColor(existingMark.grade)}">${existingMark.grade}</span>`;
+                presentDropdown.value = existingMark.present ? 'present' : 'absent';
+            } else {
+                // No existing marks
+                currentMarksCell.innerHTML = '<span class="text-muted">No marks entered</span>';
+                marksInput.value = '';
+                totalMarksInput.value = '100';
+                gradeCell.innerHTML = '<span class="badge bg-secondary">-</span>';
+                presentDropdown.value = 'present';
+            }
+        });
+        
+        // Check submission status and update UI
+        const submissionStatus = submissionStatusData[selectedExamTypeId];
+        const statusAlert = document.getElementById('submissionStatusAlert');
+        const statusMessage = document.getElementById('submissionStatusMessage');
+        
+
+        
+        if (submissionStatus) {
+            if (submissionStatus.submitted && submissionStatus.can_resubmit) {
+                // Already submitted but admin approved resubmission
+                submitBtn.innerHTML = '<i class="bi bi-arrow-clockwise me-2"></i>Resubmit All Marks';
+                submitBtn.className = 'btn btn-warning btn-lg';
+                submitBtn.disabled = false;
+                
+                // Show resubmission alert
+                statusAlert.className = 'alert alert-warning';
+                statusMessage.textContent = `Marks for ${selectedExamTypeName} have been submitted. Admin has approved resubmission.`;
+                statusAlert.classList.remove('d-none');
+                
+                // Enable all inputs for resubmission
+                document.querySelectorAll('.marks-input, .total-marks-input, .present-dropdown').forEach(input => {
+                    input.disabled = false;
+                });
+            } else if (submissionStatus.submitted && !submissionStatus.can_resubmit) {
+                // Already submitted and no resubmission allowed
+                submitBtn.innerHTML = '<i class="bi bi-check-circle-fill me-2"></i>Already Submitted';
+                submitBtn.className = 'btn btn-secondary btn-lg';
+                submitBtn.disabled = true;
+                
+                // Show submitted alert
+                statusAlert.className = 'alert alert-info';
+                statusMessage.textContent = `Marks for ${selectedExamTypeName} have been submitted and are awaiting admin approval. All fields are disabled.`;
+                statusAlert.classList.remove('d-none');
+                
+                // Disable all inputs if already submitted and can't resubmit
+                document.querySelectorAll('.marks-input, .total-marks-input, .present-dropdown').forEach(input => {
+                    input.disabled = true;
+                });
+            } else {
+                // Not submitted yet
+                submitBtn.innerHTML = '<i class="bi bi-check-circle-fill me-2"></i>Submit All Marks';
+                submitBtn.className = 'btn btn-success btn-lg';
+                submitBtn.disabled = false;
+                
+                // Hide status alert
+                statusAlert.classList.add('d-none');
+                
+                // Enable all inputs
+                document.querySelectorAll('.marks-input, .total-marks-input, .present-dropdown').forEach(input => {
+                    input.disabled = false;
+                });
+            }
+        } else {
+            // No submission data - enable everything
+            submitBtn.innerHTML = '<i class="bi bi-check-circle-fill me-2"></i>Submit All Marks';
+            submitBtn.className = 'btn btn-success btn-lg';
+            submitBtn.disabled = false;
+            statusAlert.classList.add('d-none');
+            
+            // Enable all inputs
+            document.querySelectorAll('.marks-input, .total-marks-input, .present-dropdown').forEach(input => {
+                input.disabled = false;
+            });
+        }
+    }
+    
+    // Function to get badge color based on grade
+    function getGradeBadgeColor(grade) {
+        switch(grade) {
+            case 'A': return 'success';
+            case 'B': return 'primary';
+            case 'C': return 'info';
+            case 'D': return 'warning';
+            case 'F': return 'danger';
+            default: return 'secondary';
+        }
+    }
+    
+    // Function to calculate grade based on percentage
+    function calculateGrade(percentage) {
+        if (percentage >= 80) return 'A';  // 80-100
+        if (percentage >= 65) return 'B';  // 65-79
+        if (percentage >= 45) return 'C';  // 45-64
+        if (percentage >= 30) return 'D';  // 30-44
+        return 'F';                        // 0-29
+    }
+    
+    // Real-time grade calculation
+    document.addEventListener('input', function(e) {
+        if (e.target.classList.contains('marks-input') || e.target.classList.contains('total-marks-input')) {
+            const row = e.target.closest('.student-row');
+            const marksInput = row.querySelector('.marks-input');
+            const totalMarksInput = row.querySelector('.total-marks-input');
+            const gradeCell = row.querySelector('.grade-cell');
+            
+            const marksObtained = parseFloat(marksInput.value) || 0;
+            const totalMarks = parseFloat(totalMarksInput.value) || 100;
+            
+            if (totalMarks > 0) {
+                const percentage = (marksObtained / totalMarks) * 100;
+                const grade = calculateGrade(percentage);
+                gradeCell.innerHTML = `<span class="badge bg-${getGradeBadgeColor(grade)}">${grade}</span>`;
+            } else {
+                gradeCell.innerHTML = '<span class="badge bg-secondary">-</span>';
+            }
+        }
+    });
+    
+    // Present/Absent dropdown handling
+    document.addEventListener('change', function(e) {
+        if (e.target.classList.contains('present-dropdown')) {
+            const row = e.target.closest('.student-row');
+            const marksInput = row.querySelector('.marks-input');
+            const totalMarksInput = row.querySelector('.total-marks-input');
+            
+            if (e.target.value === 'absent') {
+                // If absent, disable marks inputs and clear values
+                marksInput.disabled = true;
+                totalMarksInput.disabled = true;
+                marksInput.value = '';
+                totalMarksInput.value = '100';
+                // Update grade to show absent
+                const gradeCell = row.querySelector('.grade-cell');
+                gradeCell.innerHTML = '<span class="badge bg-secondary">Absent</span>';
+            } else {
+                // If present, enable marks inputs
+                marksInput.disabled = false;
+                totalMarksInput.disabled = false;
+                // Reset grade display
+                const gradeCell = row.querySelector('.grade-cell');
+                gradeCell.innerHTML = '<span class="badge bg-secondary">-</span>';
+            }
+        }
+    });
+    
+    // Exam type selection
+    document.querySelectorAll('.exam-type-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            // Update button states
+            document.querySelectorAll('.exam-type-btn').forEach(b => {
+                b.classList.remove('btn-primary', 'active');
+                b.classList.add('btn-outline-primary');
+            });
+            this.classList.remove('btn-outline-primary');
+            this.classList.add('btn-primary', 'active');
+            
+            selectedExamTypeId = parseInt(this.dataset.examTypeId);
+            selectedExamTypeName = this.dataset.examTypeName;
+            
+            updateStudentTable();
+        });
+    });
+    
+    // Form submission - simplified version
+    document.getElementById('batchMarksForm').addEventListener('submit', function(e) {
+        console.log('=== FORM SUBMISSION STARTED ===');
+        
+        if (!selectedExamTypeId) {
+            e.preventDefault();
+            alert('Please select an exam type first.');
+            return false;
+        }
+        
+        // Ensure the hidden input has the correct value
+        const hiddenInput = document.getElementById('selectedExamTypeInput');
+        hiddenInput.value = selectedExamTypeId;
+        console.log('Set hidden input value to:', selectedExamTypeId);
+        
+        // Check if any marks are entered
+        const marksInputs = document.querySelectorAll('.marks-input');
+        const presentDropdowns = document.querySelectorAll('.present-dropdown');
+        let hasValidMarks = false;
+        
+        for (let i = 0; i < marksInputs.length; i++) {
+            const marksInput = marksInputs[i];
+            const presentDropdown = presentDropdowns[i];
+            
+            if (presentDropdown.value === 'present' && marksInput.value.trim() !== '') {
+                hasValidMarks = true;
+                break;
+            }
+        }
+        
+        if (!hasValidMarks) {
+            e.preventDefault();
+            alert('Please enter marks for at least one present student.');
+            return false;
+        }
+        
+        // Confirm submission
+        const confirmMessage = `Are you sure you want to submit marks for ${selectedExamTypeName}?`;
+        if (!confirm(confirmMessage)) {
+            e.preventDefault();
+            return false;
+        }
+        
+        // Debug: Log form data before submission
+        console.log('Selected Exam Type ID:', selectedExamTypeId);
+        console.log('Selected Exam Type Name:', selectedExamTypeName);
+        
+        const formData = new FormData(this);
+        console.log('Form Data:');
+        for (let [key, value] of formData.entries()) {
+            console.log(`  ${key}: ${value}`);
+        }
+        
+        // Update UI to show submission in progress
+        document.getElementById('submitAllMarksBtn').disabled = true;
+        document.getElementById('submitAllMarksBtn').innerHTML = '<i class="bi bi-hourglass-split me-2"></i>Submitting...';
+        
+        console.log('Form will now submit naturally...');
+        // Let the form submit naturally (don't prevent default)
+        return true;
+    });
+    
+    // Initialize with submitted exam type from URL parameter or first exam type
+    const urlParams = new URLSearchParams(window.location.search);
+    const submittedExamTypeId = urlParams.get('submitted_exam_type');
+    
+    if (submittedExamTypeId) {
+        // If there's a submitted exam type parameter, select that exam type
+        const submittedExamTypeBtn = document.querySelector(`[data-exam-type-id="${submittedExamTypeId}"]`);
+        if (submittedExamTypeBtn) {
+            submittedExamTypeBtn.click();
+        } else {
+            // Fallback to first exam type
+            const firstExamTypeBtn = document.querySelector('.exam-type-btn');
+            if (firstExamTypeBtn) {
+                firstExamTypeBtn.click();
+            }
+        }
+    } else {
+        // Initialize with first exam type if available
+        const firstExamTypeBtn = document.querySelector('.exam-type-btn');
+        if (firstExamTypeBtn) {
+            firstExamTypeBtn.click();
+        }
+    }
+});
+</script>
+{% endblock %}

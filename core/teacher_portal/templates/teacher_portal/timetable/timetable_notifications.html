@@ -1,0 +1,274 @@
+{% extends 'teacher_portal/base.html' %}
+{% load static %}
+
+{% block title %}Timetable Notifications{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2 class="mb-0">Timetable Notifications</h2>
+                <div>
+                    <span class="badge bg-primary me-2">{{ unread_count }} unread</span>
+                    {% if unread_count > 0 %}
+                    <button type="button" class="btn btn-outline-success btn-sm" onclick="markAllAsRead()">
+                        <i class="bi bi-check-all"></i> Mark All Read
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Filter Tabs -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <ul class="nav nav-pills justify-content-center" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <a class="nav-link {% if not request.GET.filter or request.GET.filter == 'all' %}active{% endif %}" 
+                               href="?filter=all">
+                                All Notifications
+                                <span class="badge bg-secondary ms-1">{{ total_count }}</span>
+                            </a>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <a class="nav-link {% if request.GET.filter == 'unread' %}active{% endif %}" 
+                               href="?filter=unread">
+                                Unread
+                                <span class="badge bg-primary ms-1">{{ unread_count }}</span>
+                            </a>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <a class="nav-link {% if request.GET.filter == 'read' %}active{% endif %}" 
+                               href="?filter=read">
+                                Read
+                                <span class="badge bg-success ms-1">{{ read_count }}</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Notifications List -->
+            {% if notifications %}
+                <div class="row">
+                    {% for notification in notifications %}
+                    <div class="col-12 mb-3">
+                        <div class="card notification-card {% if not notification.is_read %}unread-notification{% endif %}">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div class="flex-grow-1">
+                                        <div class="d-flex align-items-center mb-2">
+                                            {% if not notification.is_read %}
+                                                <span class="badge bg-primary me-2">New</span>
+                                            {% endif %}
+                                            <span class="badge bg-{% if notification.notification_type == 'new' %}success{% elif notification.notification_type == 'update' %}warning{% else %}info{% endif %} me-2">
+                                                {% if notification.notification_type == 'new' %}
+                                                    <i class="bi bi-plus-circle"></i> New Timetable
+                                                {% elif notification.notification_type == 'update' %}
+                                                    <i class="bi bi-pencil"></i> Updated
+                                                {% else %}
+                                                    <i class="bi bi-info-circle"></i> Info
+                                                {% endif %}
+                                            </span>
+                                            <small class="text-muted">
+                                                {{ notification.created_at|date:"M d, Y H:i" }}
+                                            </small>
+                                        </div>
+                                        
+                                        <h6 class="card-title mb-2">
+                                            {{ notification.title }}
+                                        </h6>
+                                        
+                                        <p class="card-text text-muted mb-2">
+                                            {{ notification.message|truncatewords:30 }}
+                                        </p>
+                                        
+                                        {% if notification.timetable %}
+                                        <div class="timetable-info mb-2">
+                                            <small class="text-muted">
+                                                <i class="bi bi-calendar3"></i> 
+                                                <strong>{{ notification.timetable.student_class }}</strong> - 
+                                                {{ notification.timetable.academic_year.year }} 
+                                                {{ notification.timetable.get_term_display }}
+                                            </small>
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                    
+                                    <div class="notification-actions">
+                                        <div class="btn-group" role="group">
+                                            <a href="{% url 'teacher_portal:timetable_notification_detail' notification.id %}" 
+                                               class="btn btn-sm btn-outline-primary">
+                                                <i class="bi bi-eye"></i> View
+                                            </a>
+                                            {% if not notification.is_read %}
+                                            <button type="button" 
+                                                    class="btn btn-sm btn-outline-success mark-read-btn"
+                                                    data-notification-id="{{ notification.id }}">
+                                                <i class="bi bi-check"></i> Mark Read
+                                            </button>
+                                            {% endif %}
+                                            {% if notification.timetable %}
+                                            <a href="{% url 'teacher_portal:view_my_timetable' notification.timetable.id %}" 
+                                               class="btn btn-sm btn-outline-info">
+                                                <i class="bi bi-calendar3"></i> View Timetable
+                                            </a>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <!-- Pagination -->
+                {% if is_paginated %}
+                <nav aria-label="Notifications pagination">
+                    <ul class="pagination justify-content-center">
+                        {% if page_obj.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page=1{% if request.GET.filter %}&filter={{ request.GET.filter }}{% endif %}">First</a>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if request.GET.filter %}&filter={{ request.GET.filter }}{% endif %}">Previous</a>
+                            </li>
+                        {% endif %}
+
+                        <li class="page-item active">
+                            <span class="page-link">{{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+                        </li>
+
+                        {% if page_obj.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if request.GET.filter %}&filter={{ request.GET.filter }}{% endif %}">Next</a>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% if request.GET.filter %}&filter={{ request.GET.filter }}{% endif %}">Last</a>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+                {% endif %}
+
+            {% else %}
+                <div class="card">
+                    <div class="card-body text-center py-5">
+                        <i class="bi bi-bell-slash display-1 text-muted"></i>
+                        <h4 class="mt-3 text-muted">
+                            {% if request.GET.filter == 'unread' %}
+                                No Unread Notifications
+                            {% elif request.GET.filter == 'read' %}
+                                No Read Notifications
+                            {% else %}
+                                No Notifications
+                            {% endif %}
+                        </h4>
+                        <p class="text-muted">
+                            {% if request.GET.filter == 'unread' %}
+                                You're all caught up! No unread timetable notifications.
+                            {% elif request.GET.filter == 'read' %}
+                                No read notifications to display.
+                            {% else %}
+                                You haven't received any timetable notifications yet.
+                            {% endif %}
+                        </p>
+                        {% if request.GET.filter != 'all' %}
+                        <a href="{% url 'teacher_portal:timetable_notifications' %}" class="btn btn-primary">
+                            <i class="bi bi-arrow-left"></i> View All Notifications
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Simple notification interactions
+    console.log('Timetable notifications page loaded');
+    
+    // Update unread count since notifications are auto-marked as read
+    updateUnreadCount();
+});
+
+function updateUnreadCount() {
+    // Update the unread count in the navigation badge
+    fetch('{% url "teacher_portal:get_unread_timetable_notifications_count" %}')
+        .then(response => response.json())
+        .then(data => {
+            const badge = document.getElementById('timetableNotificationsBadge');
+            if (badge) {
+                if (data.count > 0) {
+                    badge.textContent = data.count;
+                    badge.style.display = 'inline';
+                } else {
+                    badge.style.display = 'none';
+                }
+            }
+        })
+        .catch(error => {
+            console.error('Error updating unread count:', error);
+        });
+}
+</script>
+
+<style>
+.notification-card {
+    transition: all 0.2s ease-in-out;
+    border-left: 3px solid transparent;
+}
+
+.unread-notification {
+    border-left-color: #007bff;
+    background-color: #f8f9fa;
+}
+
+.notification-card:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+.notification-actions {
+    min-width: 200px;
+}
+
+.nav-pills .nav-link {
+    color: #6c757d;
+    border-radius: 25px;
+    margin: 0 5px;
+}
+
+.nav-pills .nav-link.active {
+    background-color: #007bff;
+}
+
+.timetable-info {
+    background: #f8f9fa;
+    padding: 8px 12px;
+    border-radius: 6px;
+    border-left: 3px solid #28a745;
+}
+
+@media (max-width: 768px) {
+    .notification-actions {
+        min-width: auto;
+        margin-top: 10px;
+    }
+    
+    .btn-group {
+        flex-wrap: wrap;
+    }
+    
+    .btn-group .btn {
+        margin-bottom: 5px;
+    }
+}
+</style>
+
+<!-- CSRF Token for AJAX requests -->
+{% csrf_token %}
+{% endblock %}

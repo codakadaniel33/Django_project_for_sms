@@ -1,0 +1,431 @@
+{% extends 'teacher_portal/base.html' %}
+
+{% block title %}Teacher Dashboard{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <div>
+        <h1 class="h2">Dashboard</h1>
+        {% if current_academic_year %}
+            <p class="text-muted mb-0">Academic Year: <strong>{{ current_academic_year.year }}</strong></p>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Analytics Section (Only show if there's approved data) -->
+{% if analytics.has_approved_data %}
+<div class="mb-5">
+    <h4 class="mb-4"><i class="bi bi-graph-up me-2"></i>Analytics & Performance (Approved Data Only)</h4>
+    
+    <!-- Summary Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="card-title">Approved Submissions</h6>
+                            <h3 class="mb-0">{{ analytics.summary.total_approved_submissions }}</h3>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="bi bi-check-circle-fill" style="font-size: 2rem;"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="card-title">Students Assessed</h6>
+                            <h3 class="mb-0">{{ analytics.summary.total_students_assessed }}</h3>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="bi bi-people-fill" style="font-size: 2rem;"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-info text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="card-title">Pass Rate</h6>
+                            <h3 class="mb-0">{{ analytics.summary.overall_pass_rate }}%</h3>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="bi bi-trophy-fill" style="font-size: 2rem;"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="card-title">Recent Approvals</h6>
+                            <h3 class="mb-0">{{ analytics.summary.recent_approvals }}</h3>
+                            <small>Last 30 days</small>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="bi bi-clock-fill" style="font-size: 2rem;"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="row mb-4">
+        <!-- Overall Grade Distribution -->
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-pie-chart-fill me-2"></i>Overall Grade Distribution</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="gradeChart" width="400" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Subject Performance -->
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-bar-chart-fill me-2"></i>Subject Performance</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="subjectChart" width="400" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Subject Statistics -->
+    {% if analytics.subject_stats %}
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-journal-text me-2"></i>Subject Performance Details</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Subject</th>
+                                    <th>Approved Submissions</th>
+                                    <th>Students Assessed</th>
+                                    <th>Average %</th>
+                                    <th>Pass Rate</th>
+                                    <th>Grade Distribution</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for stat in analytics.subject_stats %}
+                                <tr>
+                                    <td><strong>{{ stat.subject.name }}</strong></td>
+                                    <td><span class="badge bg-primary">{{ stat.approved_submissions }}</span></td>
+                                    <td><span class="badge bg-success">{{ stat.students_assessed }}</span></td>
+                                    <td><strong>{{ stat.avg_percentage }}%</strong></td>
+                                    <td>
+                                        <div class="progress" style="width: 100px; height: 20px;">
+                                            <div class="progress-bar bg-success" role="progressbar" style="width: {{ stat.pass_rate }}%">{{ stat.pass_rate }}%</div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <small>
+                                            A: {{ stat.grade_distribution.A }}, 
+                                            B: {{ stat.grade_distribution.B }}, 
+                                            C: {{ stat.grade_distribution.C }}, 
+                                            D: {{ stat.grade_distribution.D }}, 
+                                            F: {{ stat.grade_distribution.F }}
+                                        </small>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Class Performance -->
+    {% if analytics.class_stats %}
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-easel-fill me-2"></i>Class Performance Overview</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        {% for class_stat in analytics.class_stats %}
+                        <div class="col-md-6 mb-3">
+                            <div class="card border-left-primary">
+                                <div class="card-body">
+                                    <h6 class="card-title text-primary">{{ class_stat.class_name }}</h6>
+                                    <div class="row">
+                                        <div class="col-6">
+                                            <small class="text-muted">Students Assessed</small>
+                                            <h5>{{ class_stat.students_assessed }}</h5>
+                                        </div>
+                                        <div class="col-6">
+                                            <small class="text-muted">Average Performance</small>
+                                            <h5>{{ class_stat.avg_performance }}%</h5>
+                                        </div>
+                                    </div>
+                                    {% if class_stat.top_performer %}
+                                    <hr>
+                                    <div class="row">
+                                        <div class="col-6">
+                                            <small class="text-success">Top Performer</small><br>
+                                            <strong>{{ class_stat.top_performer.student }}</strong><br>
+                                            <small>{{ class_stat.top_performer.percentage }}% in {{ class_stat.top_performer.subject }}</small>
+                                        </div>
+                                        {% if class_stat.bottom_performer %}
+                                        <div class="col-6">
+                                            <small class="text-warning">Needs Support</small><br>
+                                            <strong>{{ class_stat.bottom_performer.student }}</strong><br>
+                                            <small>{{ class_stat.bottom_performer.percentage }}% in {{ class_stat.bottom_performer.subject }}</small>
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Exam Type Performance -->
+    {% if analytics.exam_type_stats %}
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-clipboard-check me-2"></i>Exam Type Performance</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        {% for exam_stat in analytics.exam_type_stats %}
+                        <div class="col-md-4 mb-3">
+                            <div class="card bg-light">
+                                <div class="card-body text-center">
+                                    <h6 class="card-title">{{ exam_stat.exam_type }}</h6>
+                                    <h4 class="text-primary">{{ exam_stat.avg_performance }}%</h4>
+                                    <small class="text-muted">{{ exam_stat.students_assessed }} students assessed</small>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% else %}
+<!-- No approved data message -->
+<div class="alert alert-info mb-4" role="alert">
+    <i class="bi bi-info-circle-fill me-2"></i>
+    <strong>Analytics Unavailable:</strong> Your analytics will appear here once your mark submissions are approved by the administration.
+</div>
+{% endif %}
+
+<!-- Timetable Notifications & Assignments Section -->
+{% if recent_timetable_notifications or assigned_timetables %}
+<div class="row mb-5">
+    <!-- Recent Timetable Notifications -->
+    {% if recent_timetable_notifications %}
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-warning text-dark">
+                <h5 class="mb-0">
+                    <i class="bi bi-bell"></i> Recent Timetable Notifications
+                </h5>
+            </div>
+            <div class="card-body">
+                {% for notification in recent_timetable_notifications %}
+                <div class="d-flex align-items-start mb-3 {% if not forloop.last %}border-bottom pb-3{% endif %}">
+                    <div class="flex-shrink-0">
+                        <i class="bi bi-calendar-check text-warning fs-4"></i>
+                    </div>
+                    <div class="flex-grow-1 ms-3">
+                        <h6 class="mb-1">{{ notification.title }}</h6>
+                        <p class="text-muted small mb-1">{{ notification.message|truncatewords:15 }}</p>
+                        <small class="text-muted">
+                            <i class="bi bi-clock"></i> {{ notification.sent_at|timesince }} ago
+                        </small>
+                    </div>
+                </div>
+                {% endfor %}
+                <div class="text-center mt-3">
+                    <a href="{% url 'teacher_portal:timetable_notifications' %}" class="btn btn-outline-warning btn-sm">
+                        <i class="bi bi-list"></i> View All Notifications
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    
+    <!-- Assigned Timetables -->
+    {% if assigned_timetables %}
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0">
+                    <i class="bi bi-calendar3"></i> My Active Timetables
+                </h5>
+            </div>
+            <div class="card-body">
+                {% for timetable in assigned_timetables %}
+                <div class="d-flex align-items-center mb-3 {% if not forloop.last %}border-bottom pb-3{% endif %}">
+                    <div class="flex-shrink-0">
+                        <div class="bg-info text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                            <i class="bi bi-table"></i>
+                        </div>
+                    </div>
+                    <div class="flex-grow-1 ms-3">
+                        <h6 class="mb-1">{{ timetable.student_class }}</h6>
+                        <p class="text-muted small mb-0">
+                            {{ timetable.get_term_display }} - {{ timetable.academic_year.year }}
+                        </p>
+                    </div>
+                    <div class="flex-shrink-0">
+                        <a href="{% url 'teacher_portal:view_my_timetable' timetable.id %}" class="btn btn-outline-info btn-sm">
+                            <i class="bi bi-eye"></i>
+                        </a>
+                    </div>
+                </div>
+                {% endfor %}
+                <div class="text-center mt-3">
+                    <a href="{% url 'teacher_portal:my_timetables' %}" class="btn btn-outline-info btn-sm">
+                        <i class="bi bi-calendar3"></i> View All Timetables
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endif %}
+
+<!-- Assigned Classes & Subjects Section -->
+<h4>Assigned Classes & Subjects</h4>
+<div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+    {% for class, subjects in assigned_classes.items %}
+        {% for subject in subjects %}
+            <div class="col">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-body">
+                        <h5 class="card-title"><i class="bi bi-journal-bookmark-fill me-2"></i>{{ subject.name }}</h5>
+                        <h6 class="card-subtitle mb-2 text-muted"><i class="bi bi-easel-fill me-2"></i>{{ class }}</h6>
+                        <p class="card-text">Manage marks and view student progress for this class and subject.</p>
+                    </div>
+                    <div class="card-footer bg-transparent border-0">
+                        <a href="{% url 'teacher_portal:class_student_list' class_name=class subject_id=subject.id %}" class="btn btn-primary w-100">
+                            <i class="bi bi-people-fill me-2"></i>Enter Marks
+                        </a>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    {% empty %}
+        <div class="col-12">
+            <div class="alert alert-info" role="alert">
+                <i class="bi bi-info-circle-fill me-2"></i>You are not assigned to any classes or subjects yet. Please contact the administrator.
+            </div>
+        </div>
+    {% endfor %}
+</div>
+
+<!-- Chart.js Scripts -->
+{% if analytics.has_approved_data %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// Grade Distribution Pie Chart
+const gradeCtx = document.getElementById('gradeChart').getContext('2d');
+const gradeChart = new Chart(gradeCtx, {
+    type: 'pie',
+    data: {
+        labels: ['A', 'B', 'C', 'D', 'F'],
+        datasets: [{
+            data: [
+                {{ analytics.overall_grade_distribution.A }},
+                {{ analytics.overall_grade_distribution.B }},
+                {{ analytics.overall_grade_distribution.C }},
+                {{ analytics.overall_grade_distribution.D }},
+                {{ analytics.overall_grade_distribution.F }}
+            ],
+            backgroundColor: [
+                '#28a745',  // A - Green
+                '#17a2b8',  // B - Cyan
+                '#ffc107',  // C - Yellow
+                '#fd7e14',  // D - Orange
+                '#dc3545'   // F - Red
+            ]
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: {
+                position: 'bottom'
+            }
+        }
+    }
+});
+
+// Subject Performance Bar Chart
+const subjectCtx = document.getElementById('subjectChart').getContext('2d');
+const subjectChart = new Chart(subjectCtx, {
+    type: 'bar',
+    data: {
+        labels: [{% for stat in analytics.subject_stats %}'{{ stat.subject.name }}'{% if not forloop.last %},{% endif %}{% endfor %}],
+        datasets: [{
+            label: 'Average Percentage',
+            data: [{% for stat in analytics.subject_stats %}{{ stat.avg_percentage }}{% if not forloop.last %},{% endif %}{% endfor %}],
+            backgroundColor: '#007bff',
+            borderColor: '#0056b3',
+            borderWidth: 1
+        }]
+    },
+    options: {
+        responsive: true,
+        scales: {
+            y: {
+                beginAtZero: true,
+                max: 100
+            }
+        },
+        plugins: {
+            legend: {
+                display: false
+            }
+        }
+    }
+});
+</script>
+{% endif %}
+
+{% endblock %}

@@ -1,0 +1,210 @@
+{% extends 'teacher_portal/base.html' %}
+{% load static %}
+
+{% block title %}My Timetables{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2 class="mb-0">My Timetables</h2>
+                <div>
+                    <a href="{% url 'teacher_portal:my_weekly_schedule' %}" class="btn btn-primary">
+                        <i class="bi bi-calendar-week"></i> Weekly Schedule
+                    </a>
+                </div>
+            </div>
+
+            <!-- Filter Form -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <form method="get" class="row g-3">
+                        <div class="col-md-4">
+                            <label for="academic_year" class="form-label">Academic Year</label>
+                            <select name="academic_year" id="academic_year" class="form-select">
+                                <option value="">All Years</option>
+                                {% for year in academic_years %}
+                                <option value="{{ year.id }}" {% if request.GET.academic_year == year.id|stringformat:"s" %}selected{% endif %}>
+                                    {{ year.year }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="term" class="form-label">Term</label>
+                            <select name="term" id="term" class="form-select">
+                                <option value="">All Terms</option>
+                                <option value="1" {% if request.GET.term == "1" %}selected{% endif %}>Term 1</option>
+                                <option value="2" {% if request.GET.term == "2" %}selected{% endif %}>Term 2</option>
+                                <option value="3" {% if request.GET.term == "3" %}selected{% endif %}>Term 3</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4 d-flex align-items-end">
+                            <button type="submit" class="btn btn-primary me-2">
+                                <i class="bi bi-funnel"></i> Filter
+                            </button>
+                            <a href="{% url 'teacher_portal:my_timetables' %}" class="btn btn-outline-secondary">
+                                <i class="bi bi-x-circle"></i> Clear
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Timetables Grid -->
+            {% if timetables %}
+                <div class="row">
+                    {% for timetable in timetables %}
+                    <div class="col-lg-6 col-xl-4 mb-4">
+                        <div class="card h-100 timetable-card">
+                            <div class="card-header d-flex justify-content-between align-items-center">
+                                <h6 class="mb-0">
+                                    <i class="bi bi-calendar3"></i> {{ timetable.student_class }}
+                                </h6>
+                                {% if timetable.is_active %}
+                                    <span class="badge bg-success">Active</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">Inactive</span>
+                                {% endif %}
+                            </div>
+                            <div class="card-body">
+                                <div class="mb-3">
+                                    <small class="text-muted">Academic Year</small>
+                                    <div class="fw-bold">{{ timetable.academic_year.year }}</div>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <small class="text-muted">Term</small>
+                                    <div>
+                                        <span class="badge bg-primary">{{ timetable.get_term_display }}</span>
+                                    </div>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <small class="text-muted">Effective Period</small>
+                                    <div class="small">
+                                        {{ timetable.start_date|date:"M d, Y" }} - {{ timetable.end_date|date:"M d, Y" }}
+                                    </div>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <small class="text-muted">My Periods</small>
+                                    <div class="fw-bold text-primary">
+                                        {{ timetable.my_periods_count }} period{{ timetable.my_periods_count|pluralize }}
+                                    </div>
+                                </div>
+                                
+                                {% if timetable.my_subjects %}
+                                <div class="mb-3">
+                                    <small class="text-muted">Subjects I Teach</small>
+                                    <div class="mt-1">
+                                        {% for subject in timetable.my_subjects %}
+                                        <span class="badge bg-light text-dark me-1 mb-1">{{ subject }}</span>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                                {% endif %}
+                            </div>
+                            <div class="card-footer">
+                                <div class="d-flex justify-content-between">
+                                    <a href="{% url 'teacher_portal:view_my_timetable' timetable.id %}" 
+                                       class="btn btn-outline-primary btn-sm">
+                                        <i class="bi bi-eye"></i> View Details
+                                    </a>
+                                    <small class="text-muted align-self-center">
+                                        Created {{ timetable.created_at|date:"M d" }}
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <!-- Pagination -->
+                {% if is_paginated %}
+                <nav aria-label="Timetables pagination">
+                    <ul class="pagination justify-content-center">
+                        {% if page_obj.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page=1{% if request.GET.academic_year %}&academic_year={{ request.GET.academic_year }}{% endif %}{% if request.GET.term %}&term={{ request.GET.term }}{% endif %}">First</a>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if request.GET.academic_year %}&academic_year={{ request.GET.academic_year }}{% endif %}{% if request.GET.term %}&term={{ request.GET.term }}{% endif %}">Previous</a>
+                            </li>
+                        {% endif %}
+
+                        <li class="page-item active">
+                            <span class="page-link">{{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+                        </li>
+
+                        {% if page_obj.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if request.GET.academic_year %}&academic_year={{ request.GET.academic_year }}{% endif %}{% if request.GET.term %}&term={{ request.GET.term }}{% endif %}">Next</a>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% if request.GET.academic_year %}&academic_year={{ request.GET.academic_year }}{% endif %}{% if request.GET.term %}&term={{ request.GET.term }}{% endif %}">Last</a>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+                {% endif %}
+
+            {% else %}
+                <div class="card">
+                    <div class="card-body text-center py-5">
+                        <i class="bi bi-calendar-x display-1 text-muted"></i>
+                        <h4 class="mt-3 text-muted">No Timetables Found</h4>
+                        <p class="text-muted">
+                            {% if request.GET.academic_year or request.GET.term %}
+                                No timetables match your current filters. Try adjusting your search criteria.
+                            {% else %}
+                                You haven't been assigned to any timetables yet. Contact your administrator if you believe this is an error.
+                            {% endif %}
+                        </p>
+                        {% if request.GET.academic_year or request.GET.term %}
+                        <a href="{% url 'teacher_portal:my_timetables' %}" class="btn btn-primary">
+                            <i class="bi bi-x-circle"></i> Clear Filters
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<style>
+.timetable-card {
+    transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+    border: 1px solid #dee2e6;
+}
+
+.timetable-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+.card-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-bottom: none;
+}
+
+.card-header .badge {
+    background-color: rgba(255, 255, 255, 0.2) !important;
+    color: white !important;
+}
+
+.badge.bg-light {
+    border: 1px solid #dee2e6;
+}
+
+@media (max-width: 768px) {
+    .timetable-card {
+        margin-bottom: 1rem;
+    }
+}
+</style>
+{% endblock %}

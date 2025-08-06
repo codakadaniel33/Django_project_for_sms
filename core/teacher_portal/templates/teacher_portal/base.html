@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}School Management System{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #4f46e5;
+            --primary-dark: #3730a3;
+            --secondary-color: #f8fafc;
+            --accent-color: #06b6d4;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --border-color: #e2e8f0;
+            --sidebar-bg: linear-gradient(180deg, #1e293b 0%, #334155 100%);
+            --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+            --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%);
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+        }
+
+        /* Modern Sidebar */
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            width: 280px;
+            z-index: 1000;
+            background: var(--sidebar-bg);
+            box-shadow: var(--shadow-lg);
+            border-right: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .sidebar::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grain" width="100" height="100" patternUnits="userSpaceOnUse"><circle cx="50" cy="50" r="0.5" fill="%23ffffff" opacity="0.05"/></pattern></defs><rect width="100" height="100" fill="url(%23grain)"/></svg>');
+            pointer-events: none;
+        }
+
+        .sidebar-header {
+            padding: 24px 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            position: relative;
+            z-index: 1;
+        }
+
+        .sidebar-logo {
+            display: flex;
+            align-items: center;
+            color: white;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 18px;
+            margin-bottom: 8px;
+        }
+
+        .sidebar-logo i {
+            width: 40px;
+            height: 40px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 12px;
+            font-size: 20px;
+        }
+
+        .sidebar-subtitle {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 14px;
+            margin: 0;
+            font-weight: 400;
+        }
+
+        .sidebar-nav {
+            padding: 20px 0;
+            position: relative;
+            z-index: 1;
+        }
+
+        .nav-section {
+            margin-bottom: 32px;
+        }
+
+        .nav-section-title {
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            padding: 0 20px 12px;
+            margin: 0;
+        }
+
+        .nav-item {
+            margin-bottom: 4px;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            padding: 12px 20px;
+            color: rgba(255, 255, 255, 0.8);
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            border-radius: 0;
+            position: relative;
+            margin: 0 8px;
+            border-radius: 12px;
+        }
+
+        .nav-link:hover {
+            color: white;
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateX(4px);
+        }
+
+        .nav-link.active {
+            color: white;
+            background: rgba(255, 255, 255, 0.15);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .nav-link.active::before {
+            content: '';
+            position: absolute;
+            left: -8px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 4px;
+            height: 24px;
+            background: var(--accent-color);
+            border-radius: 2px;
+        }
+
+        .nav-link i {
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 12px;
+            font-size: 16px;
+            opacity: 0.9;
+        }
+
+        .nav-badge {
+            background: #ef4444;
+            color: white;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 12px;
+            margin-left: auto;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .sidebar-footer {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            padding: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            background: rgba(0, 0, 0, 0.1);
+        }
+
+        .user-profile {
+            display: flex;
+            align-items: center;
+            color: rgba(255, 255, 255, 0.9);
+            padding: 12px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .user-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            margin-right: 12px;
+            object-fit: cover;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .user-avatar.placeholder {
+            background: rgba(255, 255, 255, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+
+        .user-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .user-name {
+            font-weight: 600;
+            font-size: 14px;
+            margin: 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .user-role {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.6);
+            margin: 0;
+        }
+
+        /* Main Content */
+        .main-content {
+            margin-left: 280px;
+            min-height: 100vh;
+            background: transparent;
+            transition: all 0.3s ease;
+        }
+
+        .main-header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border-color);
+            padding: 16px 24px;
+            box-shadow: var(--shadow-sm);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .main-body {
+            padding: 24px;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+                transition: transform 0.3s ease;
+            }
+
+            .sidebar.show {
+                transform: translateX(0);
+            }
+
+            .main-content {
+                margin-left: 0;
+            }
+
+            .mobile-toggle {
+                display: inline-flex !important;
+                align-items: center;
+                justify-content: center;
+            }
+
+            .main-header {
+                padding: 12px 16px;
+            }
+
+            .page-title {
+                font-size: 1.5rem;
+            }
+
+            .page-subtitle {
+                font-size: 0.875rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .mobile-toggle {
+                padding: 8px 10px;
+                margin-right: 12px;
+            }
+
+            .main-header {
+                padding: 10px 12px;
+            }
+
+            .page-title {
+                font-size: 1.25rem;
+            }
+        }
+
+        /* Mobile Toggle Button */
+        .mobile-toggle {
+            display: none;
+            background: var(--primary-color);
+            border: none;
+            color: white;
+            padding: 10px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-right: 16px;
+            font-size: 18px;
+            transition: all 0.3s ease;
+            box-shadow: var(--shadow-sm);
+            position: relative;
+            z-index: 1001;
+        }
+
+        .mobile-toggle:hover {
+            background: var(--primary-dark);
+            transform: translateY(-1px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .mobile-toggle:active {
+            transform: translateY(0);
+        }
+
+        /* Content Styling */
+        .page-title {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin: 0 0 8px 0;
+        }
+
+        .page-subtitle {
+            color: var(--text-secondary);
+            font-size: 16px;
+            margin: 0 0 24px 0;
+        }
+
+        .card {
+            border: none;
+            box-shadow: var(--shadow-sm);
+            border-radius: 16px;
+            background: white;
+        }
+
+        .card-header {
+            background: transparent;
+            border-bottom: 1px solid var(--border-color);
+            padding: 20px 24px;
+            border-radius: 16px 16px 0 0 !important;
+        }
+
+        .card-body {
+            padding: 24px;
+        }
+
+        .btn-primary {
+            background: var(--primary-color);
+            border-color: var(--primary-color);
+            border-radius: 12px;
+            font-weight: 500;
+            padding: 12px 24px;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+            border-color: var(--primary-dark);
+            transform: translateY(-1px);
+            box-shadow: var(--shadow-md);
+        }
+    </style>
+</head>
+<body>
+    {% if user.is_authenticated %}
+        <!-- Modern Sidebar -->
+        <nav class="sidebar">
+            <!-- Sidebar Header -->
+            <div class="sidebar-header">
+                <a href="{% url 'teacher_portal:dashboard' %}" class="sidebar-logo">
+                    <i class="bi bi-mortarboard-fill"></i>
+                    Teacher Portal
+                </a>
+                <p class="sidebar-subtitle">Academic Management System</p>
+            </div>
+
+            <!-- Sidebar Navigation -->
+            <div class="sidebar-nav">
+                <!-- Main Navigation -->
+                <div class="nav-section">
+                    <h6 class="nav-section-title">Main</h6>
+                    <ul class="nav flex-column">
+                        <li class="nav-item">
+                            <a class="nav-link active" href="{% url 'teacher_portal:dashboard' %}">
+                                <i class="bi bi-grid-fill"></i>
+                                Dashboard
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Timetables -->
+                <div class="nav-section">
+                    <h6 class="nav-section-title">Timetables</h6>
+                    <ul class="nav flex-column">
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'teacher_portal:my_timetables' %}">
+                                <i class="bi bi-calendar3"></i>
+                                My Timetables
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'teacher_portal:my_weekly_schedule' %}">
+                                <i class="bi bi-calendar-week"></i>
+                                Weekly Schedule
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'teacher_portal:timetable_notifications' %}">
+                                <i class="bi bi-bell"></i>
+                                Notifications
+                                <span class="nav-badge" id="timetableNotificationsBadge" style="display: none;">0</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Communication -->
+                <div class="nav-section">
+                    <h6 class="nav-section-title">Communication</h6>
+                    <ul class="nav flex-column">
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'teacher_portal:messages_list' %}">
+                                <i class="bi bi-envelope-fill"></i>
+                                Messages
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'teacher_portal:unread_messages_dashboard' %}" id="messagesLink">
+                                <i class="bi bi-exclamation-circle-fill"></i>
+                                Unread Messages
+                                <span class="nav-badge" id="messagesBadge" style="display: none;">0</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Account -->
+                <div class="nav-section">
+                    <h6 class="nav-section-title">Account</h6>
+                    <ul class="nav flex-column">
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'teacher_portal:profile' %}">
+                                <i class="bi bi-person-circle"></i>
+                                Profile
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'teacher_portal:logout' %}">
+                                <i class="bi bi-box-arrow-right"></i>
+                                Logout
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Sidebar Footer -->
+            <div class="sidebar-footer">
+                <div class="user-profile">
+                    {% if user.profile_picture %}
+                        <img src="{{ user.profile_picture.url }}" alt="{{ user.name }}" class="user-avatar">
+                    {% else %}
+                        <div class="user-avatar placeholder">
+                            <i class="bi bi-person-fill"></i>
+                        </div>
+                    {% endif %}
+                    <div class="user-info">
+                        <p class="user-name">{{ user.name|default:user.email }}</p>
+                        <p class="user-role">Teacher</p>
+                    </div>
+                </div>
+            </div>
+        </nav>
+    {% endif %}
+
+    <!-- Main Content -->
+    <div class="main-content">
+        {% if user.is_authenticated %}
+            <!-- Mobile Toggle -->
+            <button class="mobile-toggle" onclick="toggleSidebar()">
+                <i class="bi bi-list"></i>
+            </button>
+
+            <!-- Main Header -->
+            <header class="main-header">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h1 class="page-title">{% block page_title %}Dashboard{% endblock %}</h1>
+                        <p class="page-subtitle">{% block page_subtitle %}Welcome to your teacher dashboard{% endblock %}</p>
+                    </div>
+                    <div class="d-flex align-items-center">
+                        {% if current_academic_year %}
+                            <span class="badge bg-primary me-3">{{ current_academic_year.year }}</span>
+                        {% endif %}
+                        <span class="text-muted">{{ user.name|default:user.email }}</span>
+                    </div>
+                </div>
+            </header>
+        {% endif %}
+
+        <!-- Main Body -->
+        <main class="main-body">
+            {% block content %}
+            {% endblock %}
+        </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+    <script>
+        // Mobile sidebar toggle
+        function toggleSidebar() {
+            const sidebar = document.querySelector('.sidebar');
+            sidebar.classList.toggle('show');
+        }
+
+        // Close sidebar when clicking outside on mobile
+        document.addEventListener('click', function(event) {
+            const sidebar = document.querySelector('.sidebar');
+            const toggle = document.querySelector('.mobile-toggle');
+            
+            if (window.innerWidth <= 768 && 
+                !sidebar.contains(event.target) && 
+                !toggle.contains(event.target) && 
+                sidebar.classList.contains('show')) {
+                sidebar.classList.remove('show');
+            }
+        });
+
+        // Handle window resize
+        window.addEventListener('resize', function() {
+            const sidebar = document.querySelector('.sidebar');
+            if (window.innerWidth > 768) {
+                sidebar.classList.remove('show');
+            }
+        });
+
+        // Set active navigation link
+        document.addEventListener('DOMContentLoaded', function() {
+            const currentPath = window.location.pathname;
+            const navLinks = document.querySelectorAll('.nav-link');
+            
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('href') === currentPath) {
+                    link.classList.add('active');
+                }
+            });
+        });
+    </script>
+    
+    {% if user.is_authenticated and user.role == 'teacher' %}
+    <script>
+        // Function to update unread messages count
+        function updateUnreadMessagesCount() {
+            fetch('{% url "teacher_portal:get_unread_messages_count" %}')
+                .then(response => response.json())
+                .then(data => {
+                    const badge = document.getElementById('messagesBadge');
+                    const messagesLink = document.getElementById('messagesLink');
+                    
+                    if (data.count > 0) {
+                        badge.textContent = data.count;
+                        badge.style.display = 'inline';
+                    } else {
+                        badge.style.display = 'none';
+                    }
+                })
+                .catch(error => {
+                    console.log('Error fetching unread messages count:', error);
+                });
+        }
+        
+        // Update count on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            updateUnreadMessagesCount();
+        });
+        
+        // Update count every 30 seconds
+        setInterval(updateUnreadMessagesCount, 30000);
+        
+        // Update count when messages link is clicked
+        document.getElementById('messagesLink').addEventListener('click', function() {
+            setTimeout(updateUnreadMessagesCount, 1000); // Update after 1 second delay
+        });
+    </script>
+    {% endif %}
+
+    <script>
+        // SweetAlert2 Helper Functions
+        window.showSuccessAlert = function(title, text) {
+            Swal.fire({
+                icon: 'success',
+                title: title || 'Success!',
+                text: text || 'Operation completed successfully.',
+                confirmButtonColor: '#3b82f6',
+                timer: 3000,
+                timerProgressBar: true
+            });
+        };
+
+        window.showErrorAlert = function(title, text) {
+            Swal.fire({
+                icon: 'error',
+                title: title || 'Error!',
+                text: text || 'Something went wrong.',
+                confirmButtonColor: '#ef4444'
+            });
+        };
+
+        window.showWarningAlert = function(title, text) {
+            Swal.fire({
+                icon: 'warning',
+                title: title || 'Warning!',
+                text: text || 'Please check your input.',
+                confirmButtonColor: '#f59e0b'
+            });
+        };
+
+        window.showInfoAlert = function(title, text) {
+            Swal.fire({
+                icon: 'info',
+                title: title || 'Information',
+                text: text || 'Here is some information.',
+                confirmButtonColor: '#3b82f6'
+            });
+        };
+
+        window.showConfirmAlert = function(title, text, confirmCallback) {
+            Swal.fire({
+                title: title || 'Are you sure?',
+                text: text || 'This action cannot be undone.',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#ef4444',
+                cancelButtonColor: '#6b7280',
+                confirmButtonText: 'Yes, proceed!',
+                cancelButtonText: 'Cancel'
+            }).then((result) => {
+                if (result.isConfirmed && confirmCallback) {
+                    confirmCallback();
+                }
+            });
+        };
+
+        // Handle Django Messages with SweetAlert2 using data attributes
+        document.addEventListener('DOMContentLoaded', function() {
+            const messageElements = document.querySelectorAll('.django-message');
+            messageElements.forEach(function(element) {
+                const type = element.getAttribute('data-type');
+                const message = element.getAttribute('data-message');
+                
+                if (type === 'success') {
+                    showSuccessAlert('Success!', message);
+                } else if (type === 'error') {
+                    showErrorAlert('Error!', message);
+                } else if (type === 'warning') {
+                    showWarningAlert('Warning!', message);
+                } else if (type === 'info') {
+                    showInfoAlert('Information', message);
+                }
+                
+                // Remove the element after processing
+                element.remove();
+            });
+        });
+    </script>
+
+    <!-- Django Messages Data -->
+    {% if messages %}
+        {% for message in messages %}
+            <div class="django-message" 
+                 data-type="{{ message.tags }}" 
+                 data-message="{{ message|escapejs }}" 
+                 style="display: none;"></div>
+        {% endfor %}
+    {% endif %}
+</body>
+</html>

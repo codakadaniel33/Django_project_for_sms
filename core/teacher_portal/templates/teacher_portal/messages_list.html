@@ -1,0 +1,88 @@
+{% extends 'teacher_portal/base.html' %}
+
+{% block title %}Messages{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">Messages</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group me-2">
+            <a href="{% url 'teacher_portal:unread_messages_dashboard' %}" class="btn btn-outline-primary">
+                <i class="bi bi-bar-chart me-2"></i>Dashboard
+            </a>
+            <span class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-envelope me-2"></i>{{ total_messages }} Total
+            </span>
+            {% if unread_count > 0 %}
+                <span class="btn btn-sm btn-outline-warning">
+                    <i class="bi bi-exclamation-circle me-2"></i>{{ unread_count }} Unread
+                </span>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="bi bi-inbox me-2"></i>Your Messages</h5>
+    </div>
+    <div class="card-body">
+        {% if message_reads %}
+            <div class="list-group list-group-flush">
+                {% for message_read in message_reads %}
+                    <a href="{% url 'teacher_portal:message_detail' message_read.message.id %}" 
+                       class="list-group-item list-group-item-action {% if not message_read.is_read %}list-group-item-warning{% endif %}">
+                        <div class="d-flex w-100 justify-content-between align-items-start">
+                            <div class="flex-grow-1">
+                                <div class="d-flex align-items-center mb-1">
+                                    {% if not message_read.is_read %}
+                                        <span class="badge bg-danger me-2">NEW</span>
+                                    {% endif %}
+                                    <span class="badge 
+                                        {% if message_read.message.priority == 'urgent' %}bg-danger
+                                        {% elif message_read.message.priority == 'high' %}bg-warning
+                                        {% elif message_read.message.priority == 'normal' %}bg-info
+                                        {% else %}bg-secondary
+                                        {% endif %} me-2">
+                                        {{ message_read.message.get_priority_display }}
+                                    </span>
+                                    <h6 class="mb-0 {% if not message_read.is_read %}fw-bold{% endif %}">
+                                        {{ message_read.message.title }}
+                                    </h6>
+                                </div>
+                                <p class="mb-1 text-muted">{{ message_read.message.content|truncatewords:15 }}</p>
+                                <small class="text-muted">
+                                    <i class="bi bi-person me-1"></i>{{ message_read.message.sender.name }}
+                                    <i class="bi bi-calendar ms-3 me-1"></i>{{ message_read.message.created_at|date:"M d, Y H:i" }}
+                                    {% if message_read.is_read %}
+                                        <i class="bi bi-check-circle ms-3 me-1 text-success"></i>Read {{ message_read.read_at|date:"M d, Y H:i" }}
+                                    {% endif %}
+                                </small>
+                            </div>
+                            <div class="text-end">
+                                {% if not message_read.is_read %}
+                                    <i class="bi bi-circle-fill text-primary" style="font-size: 0.5rem;"></i>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </a>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="text-center py-5">
+                <i class="bi bi-inbox display-1 text-muted"></i>
+                <h4 class="mt-3 text-muted">No Messages</h4>
+                <p class="text-muted">You don't have any messages yet.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+{% if unread_count > 0 %}
+<div class="alert alert-info mt-4">
+    <i class="bi bi-info-circle me-2"></i>
+    <strong>You have {{ unread_count }} unread message{{ unread_count|pluralize }}.</strong>
+    Click on any message to read it and mark it as read.
+</div>
+{% endif %}
+{% endblock %}

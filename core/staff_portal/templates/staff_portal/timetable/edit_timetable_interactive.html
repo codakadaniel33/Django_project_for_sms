@@ -1,0 +1,1064 @@
+{% extends 'staff_portal/base.html' %}
+{% load static %}
+{% load timetable_extras %}
+
+{% block title %}Edit Timetable - {{ timetable.name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <!-- Header -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h2 class="mb-1">
+                        <i class="bi bi-pencil-square"></i> Edit {{ timetable.name }}
+                    </h2>
+                    <p class="text-muted mb-0">
+                        {{ timetable.academic_year.year }} - {{ timetable.get_term_display }} - {{ timetable.student_class }} | 
+                        {{ timetable.effective_from|date:"M d, Y" }} to {{ timetable.effective_to|date:"M d, Y" }}
+                        {% if timetable.is_active %}
+                            <span class="badge bg-success ms-2">Active</span>
+                        {% else %}
+                            <span class="badge bg-secondary ms-2">Inactive</span>
+                        {% endif %}
+                    </p>
+                </div>
+                <div>
+                    <a href="{% url 'staff_portal:view_timetable' timetable.id %}" class="btn btn-outline-primary me-2">
+                        <i class="bi bi-eye"></i> View Only
+                    </a>
+                    <a href="{% url 'staff_portal:manage_timetables' %}" class="btn btn-secondary">
+                        <i class="bi bi-arrow-left"></i> Back
+                    </a>
+                </div>
+            </div>
+
+            <!-- Instructions -->
+            <div class="alert alert-info mb-4">
+                <i class="bi bi-info-circle"></i>
+                <strong>Instructions:</strong> Click on any period to edit the subject and teacher. Changes are saved automatically.
+                Break periods cannot be edited.
+            </div>
+
+            <!-- Interactive Timetable Grid -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="bi bi-calendar-week"></i> Interactive Timetable Editor
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-bordered timetable-editor">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th width="150" class="text-center">Time</th>
+                                    {% for day in weekdays %}
+                                        <th class="text-center">{{ day_names|lookup:day }}</th>
+                                    {% endfor %}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for row in timetable_grid %}
+                                <tr>
+                                    <td class="time-slot text-center {% if row.time_slot.is_break %}table-warning{% endif %}">
+                                        <div class="fw-bold">{{ row.time_slot.name }}</div>
+                                        <small class="text-muted">
+                                            {{ row.time_slot.start_time|time:"H:i" }} - {{ row.time_slot.end_time|time:"H:i" }}
+                                        </small>
+                                    </td>
+                                    {% for day in weekdays %}
+                                        {% with entry=row.periods|lookup:day %}
+                                        <td class="timetable-cell {% if row.time_slot.is_break %}table-warning{% endif %}" 
+                                            data-day="{{ day }}" 
+                                            data-time-slot="{{ row.time_slot.id }}"
+                                            data-is-break="{{ row.time_slot.is_break|yesno:'true,false' }}">
+                                            
+                                            {% if row.time_slot.is_break %}
+                                                <div class="break-period text-center">
+                                                    <i class="bi bi-cup-hot text-warning"></i>
+                                                    <div class="fw-bold text-warning">{{ row.time_slot.name }}</div>
+                                                </div>
+                                            {% else %}
+                                                {% if entry and entry.subject %}
+                                                <div class="period-content assigned-period" 
+                                                     data-entry-id="{{ entry.id }}" 
+                                                     data-day="{{ day }}" 
+                                                     data-time-slot="{{ row.time_slot.id }}"
+                                                     title="Click to edit: {{ entry.subject.name }} - {{ entry.teacher.get_full_name|default:entry.teacher.username }}">
+                                                    <div class="subject-name">{{ entry.subject.name }}</div>
+                                                    <div class="teacher-name">{{ entry.teacher.get_full_name|default:entry.teacher.username }}</div>
+                                                    {% if entry.room_number %}
+                                                        <div class="room-info">Room: {{ entry.room_number }}</div>
+                                                    {% endif %}
+                                                    <div class="edit-overlay">
+                                                        <i class="bi bi-pencil-square"></i>
+                                                        <span>Edit</span>
+                                                    </div>
+                                                    <div class="quick-actions">
+                                                        <button class="btn btn-sm btn-outline-danger quick-clear" 
+                                                                data-entry-id="{{ entry.id }}" 
+                                                                title="Quick clear">
+                                                            <i class="bi bi-x"></i>
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            {% else %}
+                                                <div class="period-content empty-period" 
+                                                     data-day="{{ day }}" 
+                                                     data-time-slot="{{ row.time_slot.id }}"
+                                                     title="Click to assign subject and teacher">
+                                                    <div class="add-content">
+                                                        <i class="bi bi-plus-circle"></i>
+                                                        <span>Add Period</span>
+                                                    </div>
+                                                </div>
+                                            {% endif %}  
+                                            {% endif %}
+                                        </td>
+                                        {% endwith %}
+                                    {% endfor %}
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal fade" id="editPeriodModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="bi bi-pencil-square"></i> Edit Period
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editPeriodForm">
+                    {% csrf_token %}
+                    <!-- Hidden fields for tracking -->
+                    <input type="hidden" id="editDay">
+                    <input type="hidden" id="editTimeSlot">
+                    <input type="hidden" id="editEntryId">
+                    
+                    <!-- Period Type Selection -->
+                    <div class="mb-3">
+                        <label class="form-label">Period Type</label>
+                        <div class="btn-group w-100" role="group" id="periodTypeGroup">
+                            <input type="radio" class="btn-check" name="periodType" id="regularPeriod" value="regular" checked>
+                            <label class="btn btn-outline-primary" for="regularPeriod">
+                                <i class="bi bi-book"></i> Regular Class
+                            </label>
+                            <input type="radio" class="btn-check" name="periodType" id="specialActivity" value="activity">
+                            <label class="btn btn-outline-success" for="specialActivity">
+                                <i class="bi bi-star"></i> Special Activity
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <!-- Regular Class Fields -->
+                    <div id="regularClassFields">
+                        <div class="mb-3">
+                            <label class="form-label">Subject</label>
+                            <select class="form-select" id="editSubject">
+                                <option value="">Select Subject</option>
+                                {% for subject in subjects %}
+                                    <option value="{{ subject.id }}">{{ subject.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Teacher</label>
+                            <select class="form-select" id="editTeacher">
+                                <option value="">Select Teacher</option>
+                                {% for teacher in teachers %}
+                                    <option value="{{ teacher.id }}">{{ teacher.get_full_name|default:teacher.username }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <!-- Special Activity Fields -->
+                    <div id="specialActivityFields" style="display: none;">
+                        <div class="mb-3">
+                            <label class="form-label">Activity Type</label>
+                            <select class="form-select" id="activityType">
+                                <option value="">Select Activity</option>
+                                <option value="General Cleanliness">General Cleanliness</option>
+                                <option value="Morning Assembly">Morning Assembly</option>
+                                <option value="Sports Activity">Sports Activity</option>
+                                <option value="Library Period">Library Period</option>
+                                <option value="Study Hall">Study Hall</option>
+                                <option value="Art & Craft">Art & Craft</option>
+                                <option value="Music Session">Music Session</option>
+                                <option value="Computer Lab">Computer Lab</option>
+                                <option value="Science Lab">Science Lab</option>
+                                <option value="Field Trip">Field Trip</option>
+                                <option value="Guest Speaker">Guest Speaker</option>
+                                <option value="Exam Period">Exam Period</option>
+                                <option value="Cultural Activity">Cultural Activity</option>
+                                <option value="Community Service">Community Service</option>
+                                <option value="Custom">Custom Activity</option>
+                            </select>
+                        </div>
+                        
+                        <div class="mb-3" id="customActivityField" style="display: none;">
+                            <label class="form-label">Custom Activity Name</label>
+                            <input type="text" class="form-control" id="customActivity" placeholder="Enter custom activity name">
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Activity Supervisor</label>
+                            <select class="form-select" id="activitySupervisor">
+                                <option value="">Select Supervisor (Optional)</option>
+                                {% for teacher in teachers %}
+                                    <option value="{{ teacher.id }}">{{ teacher.get_full_name|default:teacher.username }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Room Number</label>
+                        <input type="text" class="form-control" id="editRoom" placeholder="e.g., Room 101, Lab A">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <small class="text-muted">
+                            <strong>Period:</strong> <span id="periodInfo"></span>
+                        </small>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-danger" id="clearPeriodBtn">
+                    <i class="bi bi-trash"></i> Clear Period
+                </button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="savePeriodBtn">
+                    <i class="bi bi-check-circle"></i> Save Changes
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+/* Timetable Editor Styles */
+.timetable-editor {
+    font-size: 0.9rem;
+}
+
+.timetable-editor .time-slot {
+    background-color: #f8f9fa;
+    vertical-align: middle;
+    font-weight: 500;
+}
+
+.timetable-editor .timetable-cell {
+    height: 80px;
+    vertical-align: middle;
+    padding: 4px;
+    position: relative;
+    cursor: pointer;
+}
+
+.timetable-cell[data-is-break="true"] {
+    cursor: default;
+}
+
+.editable-period {
+    height: 100%;
+    border-radius: 6px;
+    padding: 6px;
+    position: relative;
+    transform: scale(1.02);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+.timetable-editor .period-content {
+    position: relative;
+    height: 100%;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+}
+
+.timetable-editor .assigned-period {
+    background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+    border-radius: 6px;
+}
+
+.timetable-editor .activity-period {
+    background: linear-gradient(135deg, #f3e5f5 0%, #e1bee7 100%);
+    border-left: 3px solid #9c27b0;
+}
+
+.timetable-editor .activity-name {
+    font-weight: bold;
+    color: #7b1fa2;
+    font-size: 0.9rem;
+    text-align: center;
+    margin-bottom: 2px;
+}
+
+.timetable-editor .supervisor-name {
+    color: #8e24aa;
+    font-size: 0.8rem;
+    text-align: center;
+    margin-bottom: 2px;
+}
+
+.timetable-editor .assigned-period:hover .quick-actions {
+    opacity: 1;
+}
+
+.timetable-editor .empty-period {
+    background: linear-gradient(135deg, #f1f8e9 0%, #dcedc8 100%);
+    border: 2px dashed #81c784;
+    border-radius: 6px;
+}
+
+.timetable-editor .empty-period:hover {
+    background: linear-gradient(135deg, #e8f5e8 0%, #c8e6c9 100%);
+    border-color: #66bb6a;
+}
+
+.timetable-editor .subject-name {
+    font-weight: bold;
+    color: #1976d2;
+    font-size: 0.9rem;
+    text-align: center;
+    margin-bottom: 2px;
+}
+
+.timetable-editor .teacher-name {
+    color: #666;
+    font-size: 0.8rem;
+    text-align: center;
+    margin-bottom: 2px;
+}
+
+.timetable-editor .room-info {
+    color: #888;
+    font-size: 0.7rem;
+    text-align: center;
+}
+
+.timetable-editor .add-content {
+    color: #4caf50;
+    text-align: center;
+}
+
+.timetable-editor .add-content i {
+    font-size: 1.2rem;
+    margin-bottom: 4px;
+}
+
+.timetable-editor .edit-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(25, 118, 210, 0.9);
+    color: white;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    border-radius: 6px;
+}
+
+.timetable-editor .assigned-period:hover .edit-overlay {
+    opacity: 1;
+}
+
+.timetable-editor .quick-actions {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.timetable-editor .quick-clear {
+    padding: 2px 6px;
+    font-size: 0.7rem;
+    border-radius: 3px;
+}
+
+.timetable-editor .quick-clear:hover {
+    background-color: #dc3545;
+    border-color: #dc3545;
+    color: white;
+}
+
+.timetable-editor .empty-period {
+    background: linear-gradient(135deg, #f0f8f0 0%, #e8f5e8 100%);
+    border-left: 3px solid #4caf50;
+    height: 100%;
+    border-radius: 6px;
+    padding: 6px;
+    border: 2px dashed #4caf50;
+    opacity: 0.7;
+    color: #2e7d32;
+}
+
+.empty-period:hover {
+    opacity: 1;
+    transform: scale(1.02);
+    box-shadow: 0 2px 8px rgba(76, 175, 80, 0.2);
+}
+
+.break-period {
+    background: linear-gradient(135deg, #fff3e0 0%, #fce4ec 100%);
+    border-left: 3px solid #ff9800;
+    height: 100%;
+    border-radius: 6px;
+    padding: 6px;
+    color: #e65100;
+}
+
+.edit-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(33, 150, 243, 0.9);
+    color: white;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    font-size: 0.8rem;
+}
+
+.subject-display:hover .edit-overlay {
+    display: flex;
+}
+
+.subject-name {
+    font-size: 0.85rem;
+}
+
+.teacher-name, .room-info {
+    font-size: 0.75rem;
+}
+
+/* Loading state */
+.saving {
+    opacity: 0.6;
+    pointer-events: none;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .timetable-editor {
+        font-size: 0.8rem;
+    }
+    
+    .timetable-editor .timetable-cell {
+        height: 60px;
+        padding: 2px;
+    }
+    
+    .editable-period {
+        padding: 4px;
+    }
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Handle period type switching
+    document.querySelectorAll('input[name="periodType"]').forEach(radio => {
+        radio.addEventListener('change', function() {
+            const regularFields = document.getElementById('regularClassFields');
+            const activityFields = document.getElementById('specialActivityFields');
+            
+            if (this.value === 'regular') {
+                regularFields.style.display = 'block';
+                activityFields.style.display = 'none';
+            } else {
+                regularFields.style.display = 'none';
+                activityFields.style.display = 'block';
+            }
+        });
+    });
+    
+    // Handle custom activity field
+    document.getElementById('activityType').addEventListener('change', function() {
+        const customField = document.getElementById('customActivityField');
+        if (this.value === 'Custom') {
+            customField.style.display = 'block';
+        } else {
+            customField.style.display = 'none';
+        }
+    });
+    
+    // Handle period clicks for editing
+    document.querySelectorAll('.period-content').forEach(content => {
+        content.addEventListener('click', function(e) {
+            // Don't trigger if clicking on quick action buttons
+            if (e.target.closest('.quick-actions')) {
+                return;
+            }
+            
+            const day = this.dataset.day;
+            const timeSlotId = this.dataset.timeSlot;
+            const entryId = this.dataset.entryId;
+            
+            // Populate modal with current data
+            document.getElementById('editDay').value = day;
+            document.getElementById('editTimeSlot').value = timeSlotId;
+            document.getElementById('editEntryId').value = entryId || '';
+            
+            // Get current values from the cell
+            const subjectSelect = document.getElementById('editSubject');
+            const teacherSelect = document.getElementById('editTeacher');
+            const roomInput = document.getElementById('editRoom');
+            
+            // Reset form
+            subjectSelect.value = '';
+            teacherSelect.value = '';
+            roomInput.value = '';
+            
+            // If there's existing data, populate it
+            if (entryId) {
+                const subjectName = this.querySelector('.subject-name')?.textContent || '';
+                const teacherName = this.querySelector('.teacher-name')?.textContent || '';
+                const roomInfo = this.querySelector('.room-info')?.textContent || '';
+                
+                // Find matching options
+                for (let option of subjectSelect.options) {
+                    if (option.text === subjectName) {
+                        subjectSelect.value = option.value;
+                        break;
+                    }
+                }
+                
+                for (let option of teacherSelect.options) {
+                    if (option.text === teacherName) {
+                        teacherSelect.value = option.value;
+                        break;
+                    }
+                }
+                
+                if (roomInfo.includes('Room: ')) {
+                    roomInput.value = roomInfo.replace('Room: ', '');
+                }
+            }
+            
+            // Show modal
+            const modal = new bootstrap.Modal(document.getElementById('editPeriodModal'));
+            modal.show();
+        });
+    });
+    
+    // Handle quick clear buttons
+    document.querySelectorAll('.quick-clear').forEach(button => {
+        button.addEventListener('click', function(e) {
+            e.stopPropagation(); // Prevent triggering the edit modal
+            
+            const entryId = this.dataset.entryId;
+            const periodCell = this.closest('.period-content');
+            
+            if (confirm('Clear this period?')) {
+                // Send AJAX request to clear the period
+                fetch(window.location.href, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                    },
+                    body: JSON.stringify({
+                        action: 'clear',
+                        entry_id: entryId
+                    })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        // Update the cell to show empty state
+                        periodCell.className = 'period-content empty-period';
+                        periodCell.innerHTML = `
+                            <div class="add-content">
+                                <i class="bi bi-plus-circle"></i>
+                                <span>Add Period</span>
+                            </div>
+                        `;
+                        periodCell.removeAttribute('data-entry-id');
+                        periodCell.title = 'Click to assign subject and teacher';
+                        
+                        // Show success message
+                        if (typeof Swal !== 'undefined') {
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'Period Cleared!',
+                                text: 'The period has been cleared successfully.',
+                                timer: 2000,
+                                showConfirmButton: false
+                            });
+                        } else {
+                            alert('Period cleared successfully!');
+                        }
+                    } else {
+                        alert('Error: ' + (data.error || 'Failed to clear period'));
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('An error occurred while clearing the period.');
+                });
+            }
+        });
+    });
+    
+    // Handle save period form
+    document.getElementById('savePeriodBtn').addEventListener('click', function() {
+        const form = document.getElementById('editPeriodForm');
+        const formData = new FormData(form);
+        
+        const day = document.getElementById('editDay').value;
+        const timeSlotId = document.getElementById('editTimeSlot').value;
+        const periodType = document.querySelector('input[name="periodType"]:checked').value;
+        
+        let subjectId, teacherId, activityName, activitySupervisor;
+        
+        if (periodType === 'regular') {
+            subjectId = document.getElementById('editSubject').value;
+            teacherId = document.getElementById('editTeacher').value;
+            activityName = '';
+            activitySupervisor = '';
+        } else {
+            // Special activity
+            const activityType = document.getElementById('activityType').value;
+            if (activityType === 'Custom') {
+                activityName = document.getElementById('customActivity').value;
+            } else {
+                activityName = activityType;
+            }
+            activitySupervisor = document.getElementById('activitySupervisor').value;
+            subjectId = '';
+            teacherId = '';
+        }
+        
+        const roomNumber = document.getElementById('editRoom').value;
+        
+        // Show loading state
+        this.disabled = true;
+        this.innerHTML = '<i class="bi bi-hourglass-split"></i> Saving...';
+        
+        // Send AJAX request
+        fetch(window.location.href, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+            },
+            body: JSON.stringify({
+                action: 'update',
+                day: day,
+                time_slot_id: timeSlotId,
+                period_type: periodType,
+                subject_id: subjectId,
+                teacher_id: teacherId,
+                activity_name: activityName,
+                activity_supervisor: activitySupervisor,
+                room_number: roomNumber
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Update the cell with new data
+                const cell = document.querySelector(`[data-day="${day}"][data-time-slot="${timeSlotId}"]`);
+                if (cell) {
+                    if (periodType === 'activity' && activityName) {
+                        // Special activity
+                        const supervisorName = activitySupervisor ? 
+                            document.querySelector(`#activitySupervisor option[value="${activitySupervisor}"]`).text : '';
+                        
+                        cell.className = 'period-content assigned-period activity-period';
+                        cell.innerHTML = `
+                            <div class="activity-name"><i class="bi bi-star"></i> ${activityName}</div>
+                            ${supervisorName ? `<div class="supervisor-name">${supervisorName}</div>` : ''}
+                            ${roomNumber ? `<div class="room-info">Room: ${roomNumber}</div>` : ''}
+                            <div class="edit-overlay">
+                                <i class="bi bi-pencil-square"></i>
+                                <span>Edit</span>
+                            </div>
+                            <div class="quick-actions">
+                                <button class="btn btn-sm btn-outline-danger quick-clear" 
+                                        data-entry-id="${data.entry_id}" 
+                                        title="Quick clear">
+                                    <i class="bi bi-x"></i>
+                                </button>
+                            </div>
+                        `;
+                        cell.setAttribute('data-entry-id', data.entry_id || '');
+                        cell.title = `Click to edit: ${activityName}`;
+                    } else if (subjectId && teacherId) {
+                        // Regular class
+                        const subjectName = document.querySelector(`#editSubject option[value="${subjectId}"]`).text;
+                        const teacherName = document.querySelector(`#editTeacher option[value="${teacherId}"]`).text;
+                        
+                        cell.className = 'period-content assigned-period';
+                        cell.innerHTML = `
+                            <div class="subject-name">${subjectName}</div>
+                            <div class="teacher-name">${teacherName}</div>
+                            ${roomNumber ? `<div class="room-info">Room: ${roomNumber}</div>` : ''}
+                            <div class="edit-overlay">
+                                <i class="bi bi-pencil-square"></i>
+                                <span>Edit</span>
+                            </div>
+                            <div class="quick-actions">
+                                <button class="btn btn-sm btn-outline-danger quick-clear" 
+                                        data-entry-id="${data.entry_id}" 
+                                        title="Quick clear">
+                                    <i class="bi bi-x"></i>
+                                </button>
+                            </div>
+                        `;
+                        cell.setAttribute('data-entry-id', data.entry_id || '');
+                        cell.title = `Click to edit: ${subjectName} - ${teacherName}`;
+                    } else {
+                        // Clear the cell
+                        cell.className = 'period-content empty-period';
+                        cell.innerHTML = `
+                            <div class="add-content">
+                                <i class="bi bi-plus-circle"></i>
+                                <span>Add Period</span>
+                            </div>
+                        `;
+                        cell.removeAttribute('data-entry-id');
+                        cell.title = 'Click to assign subject and teacher';
+                    }
+                    
+                    // Re-attach event listeners to the updated cell
+                    attachCellEventListeners(cell);
+                }
+                
+                // Close modal
+                const modal = bootstrap.Modal.getInstance(document.getElementById('editPeriodModal'));
+                modal.hide();
+                
+                // Show success message
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Period Updated!',
+                        text: data.message,
+                        timer: 2000,
+                        showConfirmButton: false
+                    });
+                } else {
+                    alert(data.message);
+                }
+            } else {
+                alert('Error: ' + (data.error || 'Failed to update period'));
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('An error occurred while saving the period.');
+        })
+        .finally(() => {
+            // Reset button state
+            this.disabled = false;
+            this.innerHTML = '<i class="bi bi-check-circle"></i> Save Changes';
+        });
+    });
+    
+    // Handle clear period button
+    document.getElementById('clearPeriodBtn').addEventListener('click', function() {
+        const entryId = document.getElementById('editEntryId').value;
+        const day = document.getElementById('editDay').value;
+        const timeSlotId = document.getElementById('editTimeSlot').value;
+        
+        if (entryId && confirm('Clear this period?')) {
+            // Send AJAX request to clear
+            fetch(window.location.href, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                },
+                body: JSON.stringify({
+                    action: 'clear',
+                    entry_id: entryId
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Update the cell
+                    const cell = document.querySelector(`[data-day="${day}"][data-time-slot="${timeSlotId}"]`);
+                    if (cell) {
+                        cell.className = 'period-content empty-period';
+                        cell.innerHTML = `
+                            <div class="add-content">
+                                <i class="bi bi-plus-circle"></i>
+                                <span>Add Period</span>
+                            </div>
+                        `;
+                        cell.removeAttribute('data-entry-id');
+                        cell.title = 'Click to assign subject and teacher';
+                        
+                        // Re-attach event listeners
+                        attachCellEventListeners(cell);
+                    }
+                    
+                    // Close modal
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('editPeriodModal'));
+                    modal.hide();
+                    
+                    // Show success message
+                    if (typeof Swal !== 'undefined') {
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Period Cleared!',
+                            text: 'The period has been cleared successfully.',
+                            timer: 2000,
+                            showConfirmButton: false
+                        });
+                    } else {
+                        alert('Period cleared successfully!');
+                    }
+                } else {
+                    alert('Error: ' + (data.error || 'Failed to clear period'));
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('An error occurred while clearing the period.');
+            });
+        }
+    });
+    
+    // Function to attach event listeners to a cell
+    function attachCellEventListeners(cell) {
+        // Remove existing listeners
+        cell.replaceWith(cell.cloneNode(true));
+        cell = document.querySelector(`[data-day="${cell.dataset.day}"][data-time-slot="${cell.dataset.timeSlot}"]`);
+        
+        // Add click listener
+        cell.addEventListener('click', function(e) {
+            if (e.target.closest('.quick-actions')) {
+                return;
+            }
+            
+            const day = this.dataset.day;
+            const timeSlotId = this.dataset.timeSlot;
+            const entryId = this.dataset.entryId;
+            
+            // Populate modal and show
+            document.getElementById('editDay').value = day;
+            document.getElementById('editTimeSlot').value = timeSlotId;
+            document.getElementById('editEntryId').value = entryId || '';
+            
+            const modal = new bootstrap.Modal(document.getElementById('editPeriodModal'));
+            modal.show();
+        });
+        
+        // Add quick clear listener if it has the button
+        const quickClearBtn = cell.querySelector('.quick-clear');
+        if (quickClearBtn) {
+            quickClearBtn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                
+                const entryId = this.dataset.entryId;
+                if (confirm('Clear this period?')) {
+                    // Clear logic here
+                }
+            });
+        }
+    }
+});
+</script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const modal = new bootstrap.Modal(document.getElementById('editPeriodModal'));
+    const form = document.getElementById('editPeriodForm');
+    const subjectSelect = document.getElementById('subjectSelect');
+    const teacherSelect = document.getElementById('teacherSelect');
+    const roomInput = document.getElementById('roomInput');
+    const periodInfo = document.getElementById('periodInfo');
+    const savePeriod = document.getElementById('savePeriod');
+    const clearPeriod = document.getElementById('clearPeriod');
+    
+    let currentCell = null;
+    let currentDay = null;
+    let currentTimeSlot = null;
+    
+    // Handle cell clicks
+    document.querySelectorAll('.timetable-cell[data-is-break="false"]').forEach(cell => {
+        cell.addEventListener('click', function() {
+            currentCell = this;
+            currentDay = this.dataset.day;
+            currentTimeSlot = this.dataset.timeSlot;
+            
+            const editablePeriod = this.querySelector('.editable-period');
+            const subjectId = editablePeriod.dataset.subjectId;
+            const teacherId = editablePeriod.dataset.teacherId;
+            const room = editablePeriod.dataset.room;
+            
+            // Set form values
+            subjectSelect.value = subjectId;
+            teacherSelect.value = teacherId;
+            roomInput.value = room;
+            
+            // Set period info
+            const timeSlotName = this.closest('tr').querySelector('.time-slot .fw-bold').textContent;
+            const dayName = document.querySelector(`th:nth-child(${Array.from(this.parentNode.children).indexOf(this) + 1})`).textContent;
+            periodInfo.textContent = `${dayName} - ${timeSlotName}`;
+            
+            modal.show();
+        });
+    });
+    
+    // Handle save
+    savePeriod.addEventListener('click', function() {
+        if (!currentCell) return;
+        
+        const data = {
+            day: currentDay,
+            time_slot_id: currentTimeSlot,
+            subject_id: subjectSelect.value || null,
+            teacher_id: teacherSelect.value || null,
+            room_number: roomInput.value || ''
+        };
+        
+        // Show loading state
+        currentCell.classList.add('saving');
+        savePeriod.disabled = true;
+        savePeriod.innerHTML = '<i class="bi bi-hourglass-split"></i> Saving...';
+        
+        // Send AJAX request
+        fetch(window.location.href, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+            },
+            body: JSON.stringify(data)
+        })
+        .then(response => response.json())
+        .then(result => {
+            if (result.success) {
+                // Update the cell display
+                updateCellDisplay(currentCell, data);
+                modal.hide();
+                showAlert('success', 'Period updated successfully!');
+            } else {
+                showAlert('error', result.message || 'Failed to update period');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showAlert('error', 'An error occurred while saving');
+        })
+        .finally(() => {
+            currentCell.classList.remove('saving');
+            savePeriod.disabled = false;
+            savePeriod.innerHTML = '<i class="bi bi-check-circle"></i> Save Changes';
+        });
+    });
+    
+    // Handle clear
+    clearPeriod.addEventListener('click', function() {
+        subjectSelect.value = '';
+        teacherSelect.value = '';
+        roomInput.value = '';
+        
+        const data = {
+            day: currentDay,
+            time_slot_id: currentTimeSlot,
+            subject_id: null,
+            teacher_id: null,
+            room_number: ''
+        };
+        
+        // Send clear request
+        fetch(window.location.href, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+            },
+            body: JSON.stringify(data)
+        })
+        .then(response => response.json())
+        .then(result => {
+            if (result.success) {
+                updateCellDisplay(currentCell, data);
+                modal.hide();
+                showAlert('success', 'Period cleared successfully!');
+            }
+        });
+    });
+    
+    function updateCellDisplay(cell, data) {
+        const editablePeriod = cell.querySelector('.editable-period');
+        
+        // Update data attributes
+        editablePeriod.dataset.subjectId = data.subject_id || '';
+        editablePeriod.dataset.teacherId = data.teacher_id || '';
+        editablePeriod.dataset.room = data.room_number || '';
+        
+        // Update display
+        if (data.subject_id) {
+            const subjectName = subjectSelect.options[subjectSelect.selectedIndex].text;
+            const teacherName = teacherSelect.value ? teacherSelect.options[teacherSelect.selectedIndex].text : '';
+            
+            editablePeriod.innerHTML = `
+                <div class="subject-display">
+                    <div class="subject-name fw-bold text-primary mb-1">${subjectName}</div>
+                    ${teacherName ? `<div class="teacher-name text-muted small mb-1"><i class="bi bi-person"></i> ${teacherName}</div>` : ''}
+                    ${data.room_number ? `<div class="room-info text-muted small"><i class="bi bi-geo-alt"></i> ${data.room_number}</div>` : ''}
+                    <div class="edit-overlay">
+                        <i class="bi bi-pencil"></i> Click to edit
+                    </div>
+                </div>
+            `;
+        } else {
+            editablePeriod.innerHTML = `
+                <div class="empty-period text-center">
+                    <i class="bi bi-plus-circle"></i>
+                    <div class="small">Click to add</div>
+                </div>
+            `;
+        }
+    }
+    
+    function showAlert(type, message) {
+        // Use SweetAlert2 if available, otherwise use browser alert
+        if (typeof showSuccessAlert === 'function' && type === 'success') {
+            showSuccessAlert('Success!', message);
+        } else if (typeof showErrorAlert === 'function' && type === 'error') {
+            showErrorAlert('Error!', message);
+        } else {
+            alert(message);
+        }
+    }
+});
+</script>
+
+<!-- Add CSRF token for AJAX requests -->
+{% csrf_token %}
+{% endblock %}

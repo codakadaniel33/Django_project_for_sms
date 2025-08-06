@@ -1,0 +1,194 @@
+{% extends 'staff_portal/base.html' %}
+{% load static %}
+
+{% block title %}Publish Timetable{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">
+                        <i class="bi bi-send"></i> Publish Timetable
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i>
+                        <strong>Ready to Publish!</strong> This will send the timetable to all assigned teachers and make it visible on their dashboards.
+                    </div>
+                    
+                    <!-- Timetable Details -->
+                    <div class="card bg-light mb-4">
+                        <div class="card-body">
+                            <h6 class="card-title">{{ timetable.name }}</h6>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <p class="card-text mb-1">
+                                        <strong>Class:</strong> {{ timetable.student_class }}<br>
+                                        <strong>Term:</strong> {{ timetable.get_term_display }}<br>
+                                        <strong>Academic Year:</strong> {{ timetable.academic_year.year }}
+                                    </p>
+                                </div>
+                                <div class="col-md-6">
+                                    <p class="card-text mb-1">
+                                        <strong>Effective Period:</strong><br>
+                                        {{ timetable.start_date|date:"M d, Y" }} - {{ timetable.end_date|date:"M d, Y" }}<br>
+                                        <strong>Status:</strong> 
+                                        {% if timetable.is_active %}
+                                            <span class="badge bg-success">Active</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">Draft</span>
+                                        {% endif %}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Completion Statistics -->
+                    <div class="row mb-4">
+                        <div class="col-md-4">
+                            <div class="card text-center bg-primary text-white">
+                                <div class="card-body py-3">
+                                    <h4 class="card-title mb-1">{{ total_periods }}</h4>
+                                    <small>Total Periods</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card text-center bg-success text-white">
+                                <div class="card-body py-3">
+                                    <h4 class="card-title mb-1">{{ assigned_periods }}</h4>
+                                    <small>Assigned Periods</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card text-center {% if completion_percentage >= 80 %}bg-success{% elif completion_percentage >= 50 %}bg-warning{% else %}bg-danger{% endif %} text-white">
+                                <div class="card-body py-3">
+                                    <h4 class="card-title mb-1">{{ completion_percentage }}%</h4>
+                                    <small>Complete</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Progress Bar -->
+                    <div class="mb-4">
+                        <label class="form-label">Timetable Completion</label>
+                        <div class="progress" style="height: 20px;">
+                            <div class="progress-bar {% if completion_percentage >= 80 %}bg-success{% elif completion_percentage >= 50 %}bg-warning{% else %}bg-danger{% endif %}" 
+                                 role="progressbar" 
+                                 data-width="{{ completion_percentage }}">
+                                {{ completion_percentage }}%
+                            </div>
+                        </div>
+                        {% if completion_percentage < 80 %}
+                        <small class="text-muted">
+                            <i class="bi bi-exclamation-triangle text-warning"></i>
+                            Timetable is only {{ completion_percentage }}% complete. Consider completing more periods before publishing.
+                        </small>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Notification Target -->
+                    <div class="mb-4">
+                        {% if notification_type == 'class_teacher' %}
+                            <h6><i class="bi bi-person-badge text-success me-2"></i>Class Teacher Notification</h6>
+                            <div class="alert alert-success">
+                                <div class="d-flex align-items-center">
+                                    <i class="bi bi-person-circle text-success me-3" style="font-size: 2rem;"></i>
+                                    <div>
+                                        <strong>{{ class_teacher.get_full_name|default:class_teacher.username }}</strong>
+                                        <span class="badge bg-success ms-2">Class Teacher</span><br>
+                                        <small class="text-muted">
+                                            <i class="bi bi-envelope me-1"></i>{{ class_teacher.email }}<br>
+                                            <i class="bi bi-mortarboard me-1"></i>Assigned Classes: {{ class_teacher.classes_assigned|default:"Not specified" }}
+                                        </small>
+                                    </div>
+                                </div>
+                                <hr class="my-2">
+                                <small class="text-muted">
+                                    <i class="bi bi-info-circle me-1"></i>
+                                    This timetable will be sent specifically to the <strong>{{ timetable.student_class }}</strong> class teacher for review and distribution to students.
+                                </small>
+                            </div>
+                        {% else %}
+                            <h6><i class="bi bi-people text-primary me-2"></i>Subject Teachers Notification ({{ assigned_teachers.count }})</h6>
+                            {% if assigned_teachers %}
+                                <div class="alert alert-info">
+                                    <small class="mb-2 d-block">
+                                        <i class="bi bi-info-circle me-1"></i>
+                                        No specific class teacher found for <strong>{{ timetable.student_class }}</strong>. Notifying all teachers assigned to periods instead.
+                                    </small>
+                                </div>
+                                <div class="row">
+                                    {% for teacher in assigned_teachers %}
+                                    <div class="col-md-6 mb-2">
+                                        <div class="d-flex align-items-center">
+                                            <i class="bi bi-person-circle text-primary me-2"></i>
+                                            <div>
+                                                <strong>{{ teacher.get_full_name|default:teacher.username }}</strong><br>
+                                                <small class="text-muted">{{ teacher.email }}</small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            {% else %}
+                                <div class="alert alert-warning">
+                                    <i class="bi bi-exclamation-triangle"></i>
+                                    <strong>No teachers found!</strong> No class teacher assigned and no subject teachers found for this timetable.
+                                </div>
+                            {% endif %}
+                        {% endif %}
+                    </div>
+                    
+                    <!-- What happens when published -->
+                    <div class="alert alert-light border">
+                        <h6><i class="bi bi-list-check"></i> What happens when you publish:</h6>
+                        <ul class="mb-0">
+                            <li>✅ Timetable will be marked as <strong>Active</strong></li>
+                            <li>📧 All assigned teachers will receive notifications</li>
+                            <li>👁️ Timetable will appear on teachers' dashboards</li>
+                            <li>📱 Teachers can view their schedules in the Teacher Portal</li>
+                            <li>🔔 Teachers will get alerts about their assigned periods</li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <div class="card-footer">
+                    <form method="post" class="d-inline">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-success btn-lg">
+                            <i class="bi bi-send"></i> Publish & Notify Teachers
+                        </button>
+                    </form>
+                    <a href="{% url 'staff_portal:manage_timetables' %}" class="btn btn-secondary btn-lg">
+                        <i class="bi bi-arrow-left"></i> Cancel
+                    </a>
+                    
+                    {% if completion_percentage < 100 %}
+                    <a href="{% url 'staff_portal:edit_timetable_interactive' timetable.id %}" class="btn btn-outline-primary btn-lg">
+                        <i class="bi bi-pencil-square"></i> Complete Timetable First
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Set progress bar width from data attribute
+    const progressBar = document.querySelector('.progress-bar[data-width]');
+    if (progressBar) {
+        const width = progressBar.getAttribute('data-width');
+        progressBar.style.width = width + '%';
+    }
+});
+</script>
+{% endblock %}

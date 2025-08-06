@@ -1,0 +1,88 @@
+{% extends 'teacher_portal/base.html' %}
+
+{% block title %}Edit Pending Mark - {{ block.super }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2><i class="bi bi-pencil-square me-2"></i>Edit Pending Mark</h2>
+                <a href="{% url 'teacher_portal:enter_marks' class_name=class_name subject_id=subject.id %}" class="btn btn-secondary">
+                    <i class="bi bi-arrow-left me-1"></i>Back to Marks Entry
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card shadow-sm">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="bi bi-person-fill me-2"></i>{{ student.get_full_name }}
+                        <small class="text-muted ms-2">({{ student.admission_number }})</small>
+                    </h5>
+                    <p class="mb-0 text-muted">
+                        <i class="bi bi-book me-1"></i>{{ subject.name }} - {{ class_name }}
+                    </p>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle me-2"></i>
+                        <strong>Current Values:</strong> 
+                        {{ mark_to_edit.marks_obtained }}/{{ mark_to_edit.total_marks }} 
+                        (Grade: <span class="badge bg-primary">{{ mark_to_edit.grade }}</span>)
+                    </div>
+
+                    <form method="post">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label for="{{ form.marks_obtained.id_for_label }}" class="form-label">
+                                <i class="bi bi-trophy me-1"></i>{{ form.marks_obtained.label }}
+                            </label>
+                            {{ form.marks_obtained }}
+                            {% if form.marks_obtained.errors %}
+                                <div class="text-danger mt-1">
+                                    {% for error in form.marks_obtained.errors %}
+                                        <small>{{ error }}</small>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="{{ form.total_marks.id_for_label }}" class="form-label">
+                                <i class="bi bi-calculator me-1"></i>{{ form.total_marks.label }}
+                            </label>
+                            {{ form.total_marks }}
+                            {% if form.total_marks.errors %}
+                                <div class="text-danger mt-1">
+                                    {% for error in form.total_marks.errors %}
+                                        <small>{{ error }}</small>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="alert alert-warning">
+                            <i class="bi bi-exclamation-triangle me-2"></i>
+                            <strong>Note:</strong> Remarks will be automatically generated based on the grade (F = Fail, others = Pass).
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <a href="{% url 'teacher_portal:enter_marks' class_name=class_name subject_id=subject.id %}" 
+                               class="btn btn-secondary me-md-2">
+                                <i class="bi bi-x-circle me-1"></i>Cancel
+                            </a>
+                            <button type="submit" class="btn btn-success">
+                                <i class="bi bi-check-circle me-1"></i>Update Mark
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

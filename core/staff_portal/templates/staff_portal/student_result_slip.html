@@ -1,0 +1,480 @@
+{% extends 'staff_portal/base.html' %}
+
+{% block title %}Result Slip - {{ student.name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    @media print {
+        /* Hide ALL navigation and UI elements */
+        .sidebar,
+        header,
+        .print-hide,
+        .btn,
+        .navbar,
+        .nav,
+        nav,
+        .navbar-nav,
+        .navbar-brand,
+        .navbar-toggler,
+        .dropdown,
+        .dropdown-menu,
+        .breadcrumb,
+        .pagination,
+        .modal,
+        .offcanvas,
+        .toast,
+        .popover,
+        .tooltip,
+        .navbar-collapse,
+        .navbar-header,
+        .nav-tabs,
+        .nav-pills,
+        .nav-link,
+        .nav-item,
+        .sidebar-sticky,
+        .sidebar-heading,
+        .profile-picture,
+        img[src*="profile"],
+        .user-profile,
+        .user-info,
+        .profile-img,
+        .avatar,
+        .rounded-circle {
+            display: none !important;
+            visibility: hidden !important;
+        }
+        
+        /* Reset page layout completely for print */
+        html, body {
+            margin: 0 !important;
+            padding: 0 !important;
+            background: white !important;
+            color: black !important;
+            font-size: 12pt !important;
+            line-height: 1.4 !important;
+            width: 100% !important;
+            height: auto !important;
+        }
+        
+        /* Reset main content container */
+        .main-content,
+        .container,
+        .container-fluid {
+            margin: 0 !important;
+            padding: 0 !important;
+            width: 100% !important;
+            max-width: none !important;
+            position: static !important;
+        }
+        
+        /* Clean card styling for print */
+        .card {
+            border: 1px solid #333 !important;
+            box-shadow: none !important;
+            page-break-inside: avoid;
+            margin-bottom: 15px !important;
+            background: white !important;
+        }
+        
+        .card-header {
+            background: #f0f0f0 !important;
+            color: black !important;
+            border-bottom: 1px solid #333 !important;
+            padding: 10px !important;
+            font-weight: bold !important;
+        }
+        
+        .card-body {
+            padding: 15px !important;
+            background: white !important;
+        }
+        
+        /* Table styling for print */
+        .table {
+            border-collapse: collapse !important;
+            width: 100% !important;
+            margin-bottom: 15px !important;
+        }
+        
+        .table th,
+        .table td {
+            border: 1px solid #333 !important;
+            padding: 8px !important;
+            text-align: left !important;
+            background: white !important;
+            color: black !important;
+        }
+        
+        .table th {
+            background: #f0f0f0 !important;
+            font-weight: bold !important;
+        }
+        
+        /* Badge and label styling */
+        .badge {
+            border: 1px solid #333 !important;
+            color: black !important;
+            background: white !important;
+            padding: 2px 6px !important;
+            font-size: 10pt !important;
+        }
+        
+        /* Alert styling for print */
+        .alert {
+            border: 1px solid #333 !important;
+            background: white !important;
+            color: black !important;
+            padding: 10px !important;
+            margin: 10px 0 !important;
+        }
+        
+        /* Typography for print */
+        h1, h2, h3, h4, h5, h6 {
+            color: black !important;
+            background: white !important;
+            margin: 10px 0 !important;
+        }
+        
+        p, span, div {
+            color: black !important;
+            background: white !important;
+        }
+        
+        /* Remove all Bootstrap icons and decorative elements */
+        .bi,
+        .fa,
+        .fas,
+        .far,
+        .fab,
+        .fal,
+        .icon,
+        [class*="icon-"],
+        [class*="bi-"] {
+            display: none !important;
+        }
+        
+        /* Ensure clean page breaks */
+        .page-break {
+            page-break-before: always;
+        }
+        
+        /* Remove all decorative elements */
+        .shadow,
+        .shadow-sm,
+        .shadow-lg,
+        .rounded,
+        .rounded-circle,
+        .border-radius {
+            box-shadow: none !important;
+            border-radius: 0 !important;
+        }
+        
+        /* Clean up spacing */
+        .mb-4, .mb-3, .mb-2, .mb-1 {
+            margin-bottom: 15px !important;
+        }
+        
+        .mt-4, .mt-3, .mt-2, .mt-1 {
+            margin-top: 15px !important;
+        }
+        
+        /* Ensure content fits on page */
+        @page {
+            margin: 0.5in;
+            size: A4;
+        }
+        
+        /* Hide any remaining UI elements */
+        .d-print-none,
+        .no-print {
+            display: none !important;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h2"><i class="bi bi-file-earmark-text-fill me-2 print-hide"></i>Student Result Slip</h1>
+        <p class="text-muted mb-0">Academic Year: <strong>{{ selected_academic_year.year }}</strong></p>
+    </div>
+    <div class="print-hide">
+        {% if result_data %}
+            <a href="{% url 'staff_portal:student_result_slip_print' student.id %}{% if selected_exam_type_id %}?exam_type={{ selected_exam_type_id }}{% if selected_academic_year.id %}&academic_year={{ selected_academic_year.id }}{% endif %}{% endif %}" class="btn btn-success me-2" target="_blank">
+                <i class="bi bi-printer"></i> Print View
+            </a>
+        {% endif %}
+        <a href="{% url 'staff_portal:view_results' %}" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Results
+        </a>
+    </div>
+</div>
+
+<!-- Student Information Card -->
+<div class="card mb-4">
+    <div class="card-header bg-primary text-white">
+        <h5 class="mb-0"><i class="bi bi-person-badge"></i> Student Information</h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-4">
+                <div class="d-flex align-items-center mb-3">
+                    <div class="bg-primary rounded-circle me-3 d-flex align-items-center justify-content-center print-hide" 
+                         style="width: 60px; height: 60px; color: white; font-weight: bold; font-size: 1.5rem;">
+                        {{ student.name|first|upper }}
+                    </div>
+                    <div>
+                        <h5 class="mb-0">{{ student.name }}</h5>
+                        <p class="text-muted mb-0">{{ student.admission_number }}</p>
+                    </div>
+                </div>
+                <p><strong>Class:</strong> <span class="badge bg-info">{{ student.student_class }}</span></p>
+            </div>
+            <div class="col-md-4">
+                <p><strong>Academic Year:</strong> {{ selected_academic_year.year }}</p>
+                <p><strong>Report Generated:</strong> {% now "F d, Y" %}</p>
+                <p><strong>Time:</strong> {% now "g:i A" %}</p>
+            </div>
+            <div class="col-md-4 print-hide">
+                <form method="get" class="d-flex flex-column">
+                    <label for="academic_year_select" class="form-label">Academic Year</label>
+                    <select name="academic_year" class="form-select mb-2" onchange="this.form.submit()">
+                        {% for year in academic_years %}
+                            <option value="{{ year.id }}" {% if year.id == selected_academic_year.id %}selected{% endif %}>{{ year.year }}</option>
+                        {% endfor %}
+                    </select>
+                    
+                    <label for="exam_type_select" class="form-label">Select Exam Type</label>
+                    <div class="input-group">
+                        <select name="exam_type" id="exam_type_select" class="form-select" onchange="this.form.submit()">
+                            <option value="">-- Select Exam Type --</option>
+                            {% for exam_type in available_exam_types %}
+                                <option value="{{ exam_type.id }}" {% if exam_type.id|stringformat:"s" == selected_exam_type_id %}selected{% endif %}>{{ exam_type.name }}</option>
+                            {% endfor %}
+                        </select>
+                        <button class="btn btn-primary" type="submit"><i class="bi bi-eye"></i> View</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if result_data %}
+    <!-- Summary Statistics -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 class="card-title">{{ result_data.overall_percentage }}%</h4>
+                            <p class="card-text">Overall Average</p>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="bi bi-graph-up fs-1"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 class="card-title">{{ result_data.rank }}/{{ result_data.total_students }}</h4>
+                            <p class="card-text">Position in Class</p>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="bi bi-trophy fs-1"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-info text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 class="card-title">{{ result_data.subjects_taken }}</h4>
+                            <p class="card-text">Subjects Taken</p>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="bi bi-book fs-1"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-{% if result_data.overall_grade == 'A' %}success{% elif result_data.overall_grade == 'B' %}primary{% elif result_data.overall_grade == 'C' %}info{% elif result_data.overall_grade == 'D' %}warning{% else %}danger{% endif %} text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 class="card-title">{{ result_data.overall_grade }}</h4>
+                            <p class="card-text">Overall Grade</p>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="bi bi-award fs-1"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Detailed Subject Results -->
+    <div class="card mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="mb-0"><i class="bi bi-list-check me-2"></i>Subject-wise Performance - {{ result_data.exam_type.name }}</h5>
+            <span class="badge bg-primary">{{ result_data.subjects_taken }} Subject{{ result_data.subjects_taken|pluralize }}</span>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-striped table-hover">
+                    <thead class="table-dark">
+                        <tr>
+                            <th width="5%">#</th>
+                            <th width="25%">Subject</th>
+                            <th width="15%" class="text-center">Marks Obtained</th>
+                            <th width="15%" class="text-center">Total Marks</th>
+                            <th width="15%" class="text-center">Percentage</th>
+                            <th width="10%" class="text-center">Grade</th>
+                            <th width="15%" class="text-center">Remark</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for subject_data in result_data.subject_marks %}
+                            <tr>
+                                <td>{{ forloop.counter }}</td>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <i class="bi bi-book-fill me-2 text-primary"></i>
+                                        <strong>{{ subject_data.subject.name }}</strong>
+                                    </div>
+                                </td>
+                                <td class="text-center">
+                                    {% if subject_data.marks_obtained is not None %}
+                                        <span class="fw-bold">{{ subject_data.marks_obtained }}</span>
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-center">
+                                    <span class="text-muted">{{ subject_data.total_marks }}</span>
+                                </td>
+                                <td class="text-center">
+                                    {% if subject_data.percentage > 0 %}
+                                        <span class="badge bg-{% if subject_data.percentage >= 80 %}success{% elif subject_data.percentage >= 65 %}primary{% elif subject_data.percentage >= 45 %}info{% elif subject_data.percentage >= 30 %}warning{% else %}danger{% endif %}">
+                                            {{ subject_data.percentage }}%
+                                        </span>
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-center">
+                                    {% if subject_data.grade != 'N/A' %}
+                                        <span class="badge bg-{% if subject_data.grade == 'A' %}success{% elif subject_data.grade == 'B' %}primary{% elif subject_data.grade == 'C' %}info{% elif subject_data.grade == 'D' %}warning{% else %}danger{% endif %} fs-6">
+                                            {{ subject_data.grade }}
+                                        </span>
+                                    {% else %}
+                                        <span class="text-muted">N/A</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge bg-{% if subject_data.remark == 'Pass' %}success{% elif subject_data.remark == 'Fail' %}danger{% else %}secondary{% endif %}">
+                                        {{ subject_data.remark }}
+                                    </span>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot class="table-secondary">
+                        <tr class="fw-bold">
+                            <td colspan="2">TOTAL</td>
+                            <td class="text-center">{{ result_data.total_marks_obtained }}</td>
+                            <td class="text-center">{{ result_data.total_possible_marks }}</td>
+                            <td class="text-center">
+                                <span class="badge bg-{% if result_data.overall_percentage >= 80 %}success{% elif result_data.overall_percentage >= 65 %}primary{% elif result_data.overall_percentage >= 45 %}info{% elif result_data.overall_percentage >= 30 %}warning{% else %}danger{% endif %} fs-6">
+                                    {{ result_data.overall_percentage }}%
+                                </span>
+                            </td>
+                            <td class="text-center">
+                                <span class="badge bg-{% if result_data.overall_grade == 'A' %}success{% elif result_data.overall_grade == 'B' %}primary{% elif result_data.overall_grade == 'C' %}info{% elif result_data.overall_grade == 'D' %}warning{% else %}danger{% endif %} fs-6">
+                                    {{ result_data.overall_grade }}
+                                </span>
+                            </td>
+                            <td class="text-center">
+                                <span class="badge bg-{% if result_data.overall_grade == 'F' %}danger{% else %}success{% endif %}">
+                                    {% if result_data.overall_grade == 'F' %}Fail{% else %}Pass{% endif %}
+                                </span>
+                            </td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Performance Analysis -->
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0"><i class="bi bi-graph-up me-2"></i>Performance Analysis</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <h6><i class="bi bi-info-circle me-2"></i>Summary</h6>
+                    <ul class="list-unstyled">
+                        <li><strong>Student:</strong> {{ student.name }} ({{ student.admission_number }})</li>
+                        <li><strong>Class:</strong> {{ student.student_class }}</li>
+                        <li><strong>Exam Type:</strong> {{ result_data.exam_type.name }}</li>
+                        <li><strong>Academic Year:</strong> {{ result_data.academic_year.year }}</li>
+                        <li><strong>Total Marks Obtained:</strong> {{ result_data.total_marks_obtained }}/{{ result_data.total_possible_marks }}</li>
+                        <li><strong>Overall Percentage:</strong> {{ result_data.overall_percentage }}%</li>
+                        <li><strong>Overall Grade:</strong> 
+                            <span class="badge bg-{% if result_data.overall_grade == 'A' %}success{% elif result_data.overall_grade == 'B' %}primary{% elif result_data.overall_grade == 'C' %}info{% elif result_data.overall_grade == 'D' %}warning{% else %}danger{% endif %}">{{ result_data.overall_grade }}</span>
+                        </li>
+                        <li><strong>Position in Class:</strong> {{ result_data.rank }} out of {{ result_data.total_students }} students</li>
+                    </ul>
+                </div>
+                <div class="col-md-6">
+                    <h6><i class="bi bi-lightbulb me-2"></i>Performance Insights</h6>
+                    <div class="alert alert-{% if result_data.overall_percentage >= 80 %}success{% elif result_data.overall_percentage >= 65 %}info{% elif result_data.overall_percentage >= 45 %}warning{% else %}danger{% endif %}">
+                        {% if result_data.overall_percentage >= 80 %}
+                            <i class="bi bi-check-circle-fill"></i> <strong>Excellent Performance!</strong> Keep up the outstanding work.
+                        {% elif result_data.overall_percentage >= 65 %}
+                            <i class="bi bi-hand-thumbs-up-fill"></i> <strong>Good Performance!</strong> You're doing well, aim higher.
+                        {% elif result_data.overall_percentage >= 45 %}
+                            <i class="bi bi-exclamation-triangle-fill"></i> <strong>Average Performance.</strong> There's room for improvement.
+                        {% elif result_data.overall_percentage >= 30 %}
+                            <i class="bi bi-exclamation-triangle-fill"></i> <strong>Below Average.</strong> More effort needed.
+                        {% else %}
+                            <i class="bi bi-x-circle-fill"></i> <strong>Poor Performance.</strong> Immediate attention required.
+                        {% endif %}
+                    </div>
+                    
+                    {% if result_data.rank <= 3 %}
+                        <div class="alert alert-success">
+                            <i class="bi bi-trophy-fill"></i> <strong>Top Performer!</strong> You're in the top 3 of your class.
+                        </div>
+                    {% elif result_data.rank <= result_data.half_total_students %}
+                        <div class="alert alert-info">
+                            <i class="bi bi-graph-up"></i> <strong>Above Average Position.</strong> You're in the top half of your class.
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+{% else %}
+    <div class="alert alert-info text-center" role="alert">
+        <i class="bi bi-info-circle-fill"></i> Please select an exam type to view the detailed result slip.
+    </div>
+{% endif %}
+
+{% endblock %}

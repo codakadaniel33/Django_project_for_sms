@@ -1,0 +1,277 @@
+{% extends 'staff_portal/base.html' %}
+
+{% block title %}Message Details - {{ message.title }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">Message Details</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group me-2">
+            <a href="{% url 'staff_portal:manage_messages' %}" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-2"></i>Back to Messages
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <!-- Message Content -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">{{ message.title }}</h5>
+                    <div>
+                        <span class="badge 
+                            {% if message.priority == 'urgent' %}bg-danger
+                            {% elif message.priority == 'high' %}bg-warning
+                            {% elif message.priority == 'normal' %}bg-info
+                            {% else %}bg-secondary
+                            {% endif %} me-2">
+                            {{ message.get_priority_display }}
+                        </span>
+                        {% if message.is_active %}
+                            <span class="badge bg-success">Active</span>
+                        {% else %}
+                            <span class="badge bg-secondary">Inactive</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <small class="text-muted">
+                        <i class="bi bi-person me-1"></i>Sent by {{ message.sender.name }}
+                        <i class="bi bi-calendar ms-3 me-1"></i>{{ message.created_at|date:"F d, Y" }} at {{ message.created_at|date:"H:i" }}
+                    </small>
+                </div>
+                <div class="message-content">
+                    {{ message.content|linebreaks }}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Read Status -->
+        <div class="card shadow-sm">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-eye me-2"></i>Read Status 
+                    <span class="badge bg-success ms-2">{{ read_count }} Read</span>
+                    <span class="badge bg-warning ms-1">{{ unread_count }} Unread</span>
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if message_reads %}
+                    <div class="table-responsive">
+                        <table class="table table-sm table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Teacher</th>
+                                    <th>Email</th>
+                                    <th>Status</th>
+                                    <th>Read At</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for message_read in message_reads %}
+                                    <tr>
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                {% if message_read.teacher.profile_picture %}
+                                                    <img src="{{ message_read.teacher.profile_picture.url }}" alt="Profile" 
+                                                         class="rounded-circle me-2" width="24" height="24">
+                                                {% else %}
+                                                    <div class="bg-secondary rounded-circle me-2 d-flex align-items-center justify-content-center" 
+                                                         style="width: 24px; height: 24px;">
+                                                        <i class="bi bi-person-fill text-white small"></i>
+                                                    </div>
+                                                {% endif %}
+                                                {{ message_read.teacher.name }}
+                                            </div>
+                                        </td>
+                                        <td>{{ message_read.teacher.email }}</td>
+                                        <td>
+                                            {% if message_read.is_read %}
+                                                <span class="badge bg-success">
+                                                    <i class="bi bi-check-circle me-1"></i>Read
+                                                </span>
+                                            {% else %}
+                                                <span class="badge bg-warning">
+                                                    <i class="bi bi-clock me-1"></i>Unread
+                                                </span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {% if message_read.read_at %}
+                                                {{ message_read.read_at|date:"M d, Y H:i" }}
+                                            {% else %}
+                                                <span class="text-muted">-</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center py-3">
+                        <i class="bi bi-people display-4 text-muted"></i>
+                        <p class="text-muted mt-2">No recipients found.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <!-- Message Statistics -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="bi bi-bar-chart me-2"></i>Statistics</h6>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-6">
+                        <div class="border-end">
+                            <h4 class="text-success">{{ read_count }}</h4>
+                            <small class="text-muted">Read</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <h4 class="text-warning">{{ unread_count }}</h4>
+                        <small class="text-muted">Unread</small>
+                    </div>
+                </div>
+                <hr>
+                <div class="text-center">
+                    <h5>{{ message.get_total_recipients }}</h5>
+                    <small class="text-muted">Total Recipients</small>
+                </div>
+                {% if message.get_total_recipients > 0 %}
+                    <div class="progress mt-3">
+                        <div class="progress-bar bg-success" role="progressbar" id="read-progress-bar">
+                        </div>
+                    </div>
+                    <small class="text-muted">
+                        {{ read_percentage|floatformat:0 }}% read
+                    </small>
+                    <script>
+                        document.getElementById('read-progress-bar').style.width = '{{ read_percentage|default:0|floatformat:0 }}%';
+                    </script>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Actions -->
+        <div class="card shadow-sm">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="bi bi-gear me-2"></i>Actions</h6>
+            </div>
+            <div class="card-body">
+                <form method="post" action="{% url 'staff_portal:toggle_message_status' message.id %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn {% if message.is_active %}btn-warning{% else %}btn-success{% endif %} w-100 mb-2">
+                        <i class="bi bi-{% if message.is_active %}pause{% else %}play{% endif %} me-2"></i>
+                        {% if message.is_active %}Deactivate{% else %}Activate{% endif %} Message
+                    </button>
+                </form>
+                <small class="text-muted">
+                    {% if message.is_active %}
+                        Deactivating will hide this message from teachers.
+                    {% else %}
+                        Activating will make this message visible to teachers again.
+                    {% endif %}
+                </small>
+            </div>
+        </div>
+        
+        <!-- Teacher Replies Section -->
+        {% if replies %}
+        <div class="card shadow-sm mt-4">
+            <div class="card-header bg-info text-white">
+                <h6 class="mb-0">
+                    <i class="bi bi-chat-dots me-2"></i>Teacher Replies ({{ reply_count }})
+                    {% if unread_replies_count > 0 %}
+                        <span class="badge bg-warning ms-2">{{ unread_replies_count }} New</span>
+                    {% endif %}
+                </h6>
+            </div>
+            <div class="card-body">
+                {% for reply in replies %}
+                <div class="border-bottom pb-3 mb-3 {% if not reply.is_read_by_admin %}bg-light{% endif %}">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                            <strong class="text-primary">{{ reply.teacher.name }}</strong>
+                            <small class="text-muted d-block">
+                                <i class="bi bi-clock"></i> {{ reply.created_at|date:"M d, Y g:i A" }}
+                            </small>
+                        </div>
+                        <div class="text-end">
+                            <div class="btn-group mb-2" role="group">
+                                <a href="{% url 'staff_portal:admin_reply_to_teacher' reply.id %}" 
+                                   class="btn btn-sm btn-success" title="Send Private Reply">
+                                    <i class="bi bi-reply"></i> Reply
+                                </a>
+                                {% if reply.admin_replies.count > 0 %}
+                                    <a href="{% url 'staff_portal:view_admin_replies' reply.id %}" 
+                                       class="btn btn-sm btn-outline-info" title="View Admin Replies">
+                                        <i class="bi bi-chat-left-text"></i> {{ reply.admin_replies.count }}
+                                    </a>
+                                {% endif %}
+                            </div>
+                            <div>
+                                {% if reply.is_read_by_admin %}
+                                    <span class="badge bg-success">
+                                        <i class="bi bi-check-circle"></i> Read
+                                    </span>
+                                    <small class="text-muted d-block">
+                                        {{ reply.read_by_admin_at|date:"M d, Y g:i A" }}
+                                    </small>
+                                {% else %}
+                                    <a href="{% url 'staff_portal:mark_reply_as_read' reply.id %}" 
+                                       class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-check"></i> Mark as Read
+                                    </a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="reply-content p-3 bg-white rounded border-start border-primary border-3">
+                        {{ reply.content|linebreaks }}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% else %}
+        <div class="card shadow-sm mt-4">
+            <div class="card-body text-center text-muted">
+                <i class="bi bi-chat-dots display-4 mb-3"></i>
+                <h6>No Replies Yet</h6>
+                <p class="mb-0">Teachers haven't replied to this message yet.</p>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<style>
+.reply-content {
+    background-color: #f8f9fa;
+}
+
+.bg-light .reply-content {
+    background-color: #fff3cd !important;
+    border-color: #ffc107 !important;
+}
+
+.card {
+    transition: all 0.3s ease;
+}
+
+.card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1) !important;
+}
+</style>
+{% endblock %}

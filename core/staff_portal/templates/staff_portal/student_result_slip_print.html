@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Result Slip - {{ student.name }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        body {
+            background: white;
+            color: black;
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            padding: 0;
+        }
+        
+        .print-header {
+            text-align: center;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #333;
+            padding-bottom: 20px;
+        }
+        
+        .school-info {
+            margin-bottom: 20px;
+        }
+        
+        .card {
+            border: 1px solid #333;
+            margin-bottom: 20px;
+            box-shadow: none;
+        }
+        
+        .card-header {
+            background: #f0f0f0;
+            color: black;
+            border-bottom: 1px solid #333;
+            padding: 10px 15px;
+            font-weight: bold;
+        }
+        
+        .card-body {
+            padding: 15px;
+        }
+        
+        .table {
+            border-collapse: collapse;
+            width: 100%;
+        }
+        
+        .table th,
+        .table td {
+            border: 1px solid #333;
+            padding: 8px;
+            text-align: left;
+        }
+        
+        .table th {
+            background: #f0f0f0;
+            font-weight: bold;
+        }
+        
+        .badge {
+            border: 1px solid #333;
+            color: black;
+            background: white;
+            padding: 2px 6px;
+            font-size: 10pt;
+        }
+        
+        .alert {
+            border: 1px solid #333;
+            background: white;
+            color: black;
+            padding: 10px;
+            margin: 10px 0;
+        }
+        
+        .print-button {
+            margin: 20px 0;
+            text-align: center;
+        }
+        
+        @media print {
+            .print-button {
+                display: none;
+            }
+            
+            body {
+                margin: 0;
+            }
+            
+            @page {
+                margin: 0.5in;
+                size: A4;
+            }
+        }
+        
+        .performance-summary {
+            display: flex;
+            justify-content: space-around;
+            margin: 20px 0;
+        }
+        
+        .summary-card {
+            text-align: center;
+            padding: 15px;
+            border: 1px solid #333;
+            flex: 1;
+            margin: 0 5px;
+        }
+        
+        .summary-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .summary-label {
+            font-size: 12px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="print-button">
+        <button onclick="window.print()" class="btn btn-primary btn-lg">
+            <i class="bi bi-printer"></i> Print Result Slip
+        </button>
+        <a href="{% url 'staff_portal:student_result_slip' student.id %}{% if request.GET.exam_type %}?exam_type={{ request.GET.exam_type }}{% if request.GET.academic_year %}&academic_year={{ request.GET.academic_year }}{% endif %}{% endif %}" class="btn btn-secondary btn-lg ms-2">
+            <i class="bi bi-arrow-left"></i> Back to View
+        </a>
+    </div>
+
+    <div class="print-header">
+        <h1>STUDENT RESULT SLIP</h1>
+        <div class="school-info">
+            <h3>School Management System</h3>
+            <p>Academic Year: <strong>{{ selected_academic_year.year }}</strong></p>
+            <p>Generated on: <strong>{% now "F d, Y" %} at {% now "g:i A" %}</strong></p>
+        </div>
+    </div>
+
+    <!-- Student Information -->
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0">Student Information</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <p><strong>Name:</strong> {{ student.name }}</p>
+                    <p><strong>Admission Number:</strong> {{ student.admission_number }}</p>
+                    <p><strong>Class:</strong> <span class="badge">{{ student.student_class }}</span></p>
+                </div>
+                <div class="col-md-6">
+                    <p><strong>Academic Year:</strong> {{ selected_academic_year.year }}</p>
+                    {% if result_data %}
+                        <p><strong>Exam Type:</strong> {{ result_data.exam_type.name }}</p>
+                        <p><strong>Class Position:</strong> {{ result_data.rank }} of {{ result_data.total_students }}</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if result_data %}
+        <!-- Performance Summary -->
+        <div class="performance-summary">
+            <div class="summary-card">
+                <div class="summary-value">{{ result_data.overall_percentage }}%</div>
+                <div class="summary-label">Overall Percentage</div>
+            </div>
+            <div class="summary-card">
+                <div class="summary-value">{{ result_data.overall_grade }}</div>
+                <div class="summary-label">Overall Grade</div>
+            </div>
+            <div class="summary-card">
+                <div class="summary-value">{{ result_data.rank }}</div>
+                <div class="summary-label">Class Position</div>
+            </div>
+            <div class="summary-card">
+                <div class="summary-value">{{ result_data.subjects_taken }}</div>
+                <div class="summary-label">Subjects Taken</div>
+            </div>
+        </div>
+
+        <!-- Subject-wise Performance -->
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Subject-wise Performance</h5>
+            </div>
+            <div class="card-body">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Subject</th>
+                            <th>Marks Obtained</th>
+                            <th>Total Marks</th>
+                            <th>Percentage</th>
+                            <th>Grade</th>
+                            <th>Remark</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for subject_mark in result_data.subject_marks %}
+                            <tr>
+                                <td><strong>{{ subject_mark.subject.name }}</strong></td>
+                                <td>
+                                    {% if subject_mark.marks_obtained %}
+                                        {{ subject_mark.marks_obtained }}
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </td>
+                                <td>{{ subject_mark.total_marks }}</td>
+                                <td>{{ subject_mark.percentage }}%</td>
+                                <td>
+                                    <span class="badge">{{ subject_mark.grade }}</span>
+                                </td>
+                                <td>{{ subject_mark.remark }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot>
+                        <tr style="background-color: #f8f9fa; font-weight: bold;">
+                            <td><strong>TOTAL</strong></td>
+                            <td><strong>{{ result_data.total_marks_obtained }}</strong></td>
+                            <td><strong>{{ result_data.total_possible_marks }}</strong></td>
+                            <td><strong>{{ result_data.overall_percentage }}%</strong></td>
+                            <td><strong>{{ result_data.overall_grade }}</strong></td>
+                            <td><strong>Overall Performance</strong></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+
+        <!-- Performance Analysis -->
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Performance Analysis & Recommendations</h5>
+            </div>
+            <div class="card-body">
+                <div class="performance-insights">
+                    <div class="alert">
+                        <strong>Academic Performance:</strong>
+                        {% if result_data.overall_percentage >= 80 %}
+                            <strong>Excellent Performance!</strong> Outstanding academic achievement with consistent high scores.
+                        {% elif result_data.overall_percentage >= 65 %}
+                            <strong>Good Performance.</strong> Solid academic foundation with room for improvement in some areas.
+                        {% elif result_data.overall_percentage >= 45 %}
+                            <strong>Average Performance.</strong> Meeting basic requirements but needs focused improvement.
+                        {% elif result_data.overall_percentage >= 30 %}
+                            <strong>Below Average.</strong> More effort needed to improve academic standing.
+                        {% else %}
+                            <strong>Poor Performance.</strong> Immediate attention and support required.
+                        {% endif %}
+                    </div>
+                    
+                    {% if result_data.rank <= 3 %}
+                        <div class="alert">
+                            <strong>Top Performer!</strong> You're in the top 3 of your class. Keep up the excellent work!
+                        </div>
+                    {% elif result_data.rank <= result_data.half_total_students %}
+                        <div class="alert">
+                            <strong>Above Average Position.</strong> You're in the top half of your class. Continue working hard!
+                        </div>
+                    {% endif %}
+
+                    <div class="alert">
+                        <strong>Class Statistics:</strong>
+                        <ul>
+                            <li>Your position: {{ result_data.rank }} out of {{ result_data.total_students }} students</li>
+                            <li>Subjects attempted: {{ result_data.subjects_taken }}</li>
+                            <li>Overall percentage: {{ result_data.overall_percentage }}%</li>
+                            <li>Overall grade: {{ result_data.overall_grade }}</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Signature Section -->
+        <div style="margin-top: 50px; display: flex; justify-content: space-between;">
+            <div style="text-align: center; width: 200px;">
+                <div style="border-top: 1px solid #333; margin-top: 50px; padding-top: 5px;">
+                    <strong>Class Teacher</strong>
+                </div>
+            </div>
+            <div style="text-align: center; width: 200px;">
+                <div style="border-top: 1px solid #333; margin-top: 50px; padding-top: 5px;">
+                    <strong>Principal</strong>
+                </div>
+            </div>
+            <div style="text-align: center; width: 200px;">
+                <div style="border-top: 1px solid #333; margin-top: 50px; padding-top: 5px;">
+                    <strong>Parent/Guardian</strong>
+                </div>
+            </div>
+        </div>
+    {% else %}
+        <div class="alert">
+            <h4>No Results Available</h4>
+            <p>No exam results found for this student in the selected academic year. Please select an exam type to view results.</p>
+        </div>
+    {% endif %}
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

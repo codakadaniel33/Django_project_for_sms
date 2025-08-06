@@ -1,0 +1,268 @@
+{% extends 'teacher_portal/base.html' %}
+{% load static %}
+
+{% block title %}{{ timetable.student_class }} Timetable{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <!-- Header -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h2 class="mb-1">{{ timetable.student_class }} Timetable</h2>
+                    <p class="text-muted mb-0">
+                        {{ timetable.academic_year.year }} - {{ timetable.get_term_display }} | 
+                        {{ timetable.start_date|date:"M d, Y" }} to {{ timetable.end_date|date:"M d, Y" }}
+                        {% if timetable.is_active %}
+                            <span class="badge bg-success ms-2">Active</span>
+                        {% else %}
+                            <span class="badge bg-secondary ms-2">Inactive</span>
+                        {% endif %}
+                    </p>
+                </div>
+                <div>
+                    <a href="{% url 'teacher_portal:my_weekly_schedule' %}" class="btn btn-primary me-2">
+                        <i class="bi bi-calendar-week"></i> Weekly View
+                    </a>
+                    <a href="{% url 'teacher_portal:my_timetables' %}" class="btn btn-secondary">
+                        <i class="bi bi-arrow-left"></i> Back
+                    </a>
+                </div>
+            </div>
+
+            <!-- My Schedule Highlight -->
+            <div class="alert alert-info mb-4">
+                <div class="d-flex align-items-center">
+                    <i class="bi bi-info-circle-fill me-2"></i>
+                    <div>
+                        <strong>Your Schedule:</strong> You have <strong>{{ my_periods_count }}</strong> 
+                        period{{ my_periods_count|pluralize }} in this timetable teaching 
+                        <strong>{{ my_subjects|join:", " }}</strong>.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Timetable Grid -->
+            <div class="card">
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-bordered timetable-grid">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th width="120">Time</th>
+                                    <th>Monday</th>
+                                    <th>Tuesday</th>
+                                    <th>Wednesday</th>
+                                    <th>Thursday</th>
+                                    <th>Friday</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for time_slot in time_slots %}
+                                <tr>
+                                    <td class="time-slot {% if time_slot.is_break %}table-warning{% endif %}">
+                                        <div class="fw-bold">{{ time_slot.name }}</div>
+                                        <small class="text-muted">
+                                            {{ time_slot.start_time|time:"H:i" }} - {{ time_slot.end_time|time:"H:i" }}
+                                        </small>
+                                    </td>
+                                    {% for day in days %}
+                                    <td class="timetable-cell {% if time_slot.is_break %}table-warning{% endif %}">
+                                        {% for entry in timetable_entries %}
+                                            {% if entry.day == day and entry.time_slot == time_slot %}
+                                                {% if time_slot.is_break %}
+                                                    <div class="break-period">
+                                                        <i class="bi bi-cup-hot"></i> {{ time_slot.name }}
+                                                    </div>
+                                                {% else %}
+                                                    <div class="subject-entry {% if entry.teacher == request.user %}my-period{% endif %}">
+                                                        <div class="subject-name fw-bold {% if entry.teacher == request.user %}text-success{% else %}text-primary{% endif %}">
+                                                            {{ entry.subject.name }}
+                                                            {% if entry.teacher == request.user %}
+                                                                <i class="bi bi-person-check-fill ms-1" title="Your class"></i>
+                                                            {% endif %}
+                                                        </div>
+                                                        <div class="teacher-name text-muted small">
+                                                            <i class="bi bi-person"></i> 
+                                                            {% if entry.teacher == request.user %}
+                                                                <strong>You</strong>
+                                                            {% else %}
+                                                                {{ entry.teacher.get_full_name|default:entry.teacher.username }}
+                                                            {% endif %}
+                                                        </div>
+                                                        {% if entry.room %}
+                                                        <div class="room-info text-muted small">
+                                                            <i class="bi bi-geo-alt"></i> {{ entry.room }}
+                                                        </div>
+                                                        {% endif %}
+                                                    </div>
+                                                {% endif %}
+                                            {% endif %}
+                                        {% endfor %}
+                                    </td>
+                                    {% endfor %}
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- My Schedule Summary -->
+            <div class="row mt-4">
+                <div class="col-md-8">
+                    <div class="card">
+                        <div class="card-header">
+                            <h6 class="mb-0">
+                                <i class="bi bi-calendar-check"></i> My Weekly Schedule Summary
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            {% if my_schedule_by_day %}
+                                {% for day, periods in my_schedule_by_day.items %}
+                                <div class="mb-3">
+                                    <h6 class="text-primary">{{ day }}</h6>
+                                    {% if periods %}
+                                        <div class="row">
+                                            {% for period in periods %}
+                                            <div class="col-md-6 mb-2">
+                                                <div class="d-flex align-items-center">
+                                                    <span class="badge bg-light text-dark me-2">
+                                                        {{ period.time_slot.start_time|time:"H:i" }}
+                                                    </span>
+                                                    <div>
+                                                        <strong>{{ period.subject.name }}</strong>
+                                                        {% if period.room %}
+                                                        <small class="text-muted">({{ period.room }})</small>
+                                                        {% endif %}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            {% endfor %}
+                                        </div>
+                                    {% else %}
+                                        <p class="text-muted mb-0">No classes scheduled</p>
+                                    {% endif %}
+                                </div>
+                                {% endfor %}
+                            {% else %}
+                                <p class="text-muted mb-0">You have no scheduled periods in this timetable.</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-4">
+                    <!-- Quick Stats -->
+                    <div class="card mb-3">
+                        <div class="card-body text-center">
+                            <h5 class="card-title text-success">{{ my_periods_count }}</h5>
+                            <p class="card-text">My Periods/Week</p>
+                        </div>
+                    </div>
+                    
+                    <div class="card mb-3">
+                        <div class="card-body text-center">
+                            <h5 class="card-title text-primary">{{ my_subjects|length }}</h5>
+                            <p class="card-text">Subject{{ my_subjects|length|pluralize }} I Teach</p>
+                        </div>
+                    </div>
+                    
+                    <!-- My Subjects -->
+                    {% if my_subjects %}
+                    <div class="card">
+                        <div class="card-header">
+                            <h6 class="mb-0">My Subjects</h6>
+                        </div>
+                        <div class="card-body">
+                            {% for subject in my_subjects %}
+                            <span class="badge bg-success me-1 mb-1">{{ subject }}</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.timetable-grid {
+    font-size: 0.9rem;
+}
+
+.time-slot {
+    background-color: #f8f9fa;
+    text-align: center;
+    vertical-align: middle;
+}
+
+.timetable-cell {
+    height: 80px;
+    vertical-align: top;
+    padding: 8px;
+}
+
+.subject-entry {
+    background: linear-gradient(135deg, #e3f2fd 0%, #f3e5f5 100%);
+    border-radius: 6px;
+    padding: 6px;
+    height: 100%;
+    border-left: 3px solid #2196f3;
+    transition: all 0.2s ease;
+}
+
+.subject-entry.my-period {
+    background: linear-gradient(135deg, #e8f5e8 0%, #f0f8f0 100%);
+    border-left: 3px solid #28a745;
+    box-shadow: 0 2px 4px rgba(40, 167, 69, 0.2);
+}
+
+.subject-entry:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.break-period {
+    background: linear-gradient(135deg, #fff3e0 0%, #fce4ec 100%);
+    border-radius: 6px;
+    padding: 6px;
+    height: 100%;
+    text-align: center;
+    border-left: 3px solid #ff9800;
+    color: #e65100;
+}
+
+.subject-name {
+    font-size: 0.85rem;
+    margin-bottom: 2px;
+}
+
+.teacher-name, .room-info {
+    font-size: 0.75rem;
+    margin-bottom: 1px;
+}
+
+.badge.bg-light {
+    border: 1px solid #dee2e6;
+}
+
+@media (max-width: 768px) {
+    .timetable-grid {
+        font-size: 0.8rem;
+    }
+    
+    .timetable-cell {
+        height: 60px;
+        padding: 4px;
+    }
+    
+    .subject-entry, .break-period {
+        padding: 4px;
+    }
+}
+</style>
+{% endblock %}

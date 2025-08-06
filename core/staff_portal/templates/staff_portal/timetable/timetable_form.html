@@ -1,0 +1,272 @@
+{% extends 'staff_portal/base.html' %}
+{% load static %}
+{% load timetable_extras %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0">
+                        <i class="bi bi-calendar-plus"></i> {{ page_title }}
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        <!-- Timetable Name -->
+                        <div class="mb-3">
+                            <label for="{{ form.name.id_for_label }}" class="form-label">
+                                {{ form.name.label }}
+                                <span class="text-danger">*</span>
+                            </label>
+                            {{ form.name }}
+                            {% if form.name.errors %}
+                                <div class="text-danger small mt-1">
+                                    {{ form.name.errors.0 }}
+                                </div>
+                            {% endif %}
+                            <div class="form-text">e.g., Form 1 - Term 1 Timetable</div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="{{ form.academic_year.id_for_label }}" class="form-label">
+                                    {{ form.academic_year.label }}
+                                    <span class="text-danger">*</span>
+                                </label>
+                                {{ form.academic_year }}
+                                {% if form.academic_year.errors %}
+                                    <div class="text-danger small mt-1">
+                                        {{ form.academic_year.errors.0 }}
+                                    </div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label for="{{ form.term.id_for_label }}" class="form-label">
+                                    {{ form.term.label }}
+                                    <span class="text-danger">*</span>
+                                </label>
+                                {{ form.term }}
+                                {% if form.term.errors %}
+                                    <div class="text-danger small mt-1">
+                                        {{ form.term.errors.0 }}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="{{ form.student_class.id_for_label }}" class="form-label">
+                                    {{ form.student_class.label }}
+                                    <span class="text-danger">*</span>
+                                </label>
+                                {{ form.student_class }}
+                                {% if form.student_class.errors %}
+                                    <div class="text-danger small mt-1">
+                                        {{ form.student_class.errors.0 }}
+                                    </div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label for="{{ form.is_active.id_for_label }}" class="form-label">
+                                    Status
+                                </label>
+                                <div class="form-check">
+                                    {{ form.is_active }}
+                                    <label class="form-check-label" for="{{ form.is_active.id_for_label }}">
+                                        {{ form.is_active.label }}
+                                    </label>
+                                </div>
+                                {% if form.is_active.errors %}
+                                    <div class="text-danger small mt-1">
+                                        {{ form.is_active.errors.0 }}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="{{ form.effective_from.id_for_label }}" class="form-label">
+                                    {{ form.effective_from.label }}
+                                    <span class="text-danger">*</span>
+                                </label>
+                                {{ form.effective_from }}
+                                {% if form.effective_from.errors %}
+                                    <div class="text-danger small mt-1">
+                                        {{ form.effective_from.errors.0 }}
+                                    </div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label for="{{ form.effective_to.id_for_label }}" class="form-label">
+                                    {{ form.effective_to.label }}
+                                    <span class="text-danger">*</span>
+                                </label>
+                                {{ form.effective_to }}
+                                {% if form.effective_to.errors %}
+                                    <div class="text-danger small mt-1">
+                                        {{ form.effective_to.errors.0 }}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="{{ form.notes.id_for_label }}" class="form-label">
+                                {{ form.notes.label }}
+                            </label>
+                            {{ form.notes }}
+                            {% if form.notes.errors %}
+                                <div class="text-danger small mt-1">
+                                    {{ form.notes.errors.0 }}
+                                </div>
+                            {% endif %}
+                            <div class="form-text">Optional notes about this timetable</div>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between">
+                            <a href="{% url 'staff_portal:manage_timetables' %}" class="btn btn-secondary">
+                                <i class="bi bi-arrow-left"></i> Back to Timetables
+                            </a>
+                            <button type="submit" class="btn btn-success">
+                                <i class="bi bi-check-circle"></i> {{ form_action }} Timetable
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Help Card -->
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h6 class="mb-0">
+                        <i class="bi bi-info-circle"></i> Help
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <ul class="mb-0">
+                        <li><strong>Academic Year:</strong> Select the academic year for this timetable</li>
+                        <li><strong>Term:</strong> Choose which term this timetable applies to</li>
+                        <li><strong>Class:</strong> Select the class this timetable is for</li>
+                        <li><strong>Effective Period:</strong> Set the date range when this timetable is active</li>
+                        <li><strong>Status:</strong> Check to make this timetable active immediately</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Set default dates if empty
+    const startDateInput = document.getElementById('{{ form.effective_from.id_for_label }}');
+    const endDateInput = document.getElementById('{{ form.effective_to.id_for_label }}');
+    
+    if (startDateInput && !startDateInput.value) {
+        const today = new Date();
+        startDateInput.value = today.toISOString().split('T')[0];
+    }
+    
+    if (endDateInput && !endDateInput.value) {
+        const threeMonthsLater = new Date();
+        threeMonthsLater.setMonth(threeMonthsLater.getMonth() + 3);
+        endDateInput.value = threeMonthsLater.toISOString().split('T')[0];
+    }
+    
+    // Validate end date is after start date
+    function validateDates() {
+        if (startDateInput && endDateInput) {
+            const startDate = new Date(startDateInput.value);
+            const endDate = new Date(endDateInput.value);
+            
+            if (endDate <= startDate) {
+                endDateInput.setCustomValidity('End date must be after start date');
+            } else {
+                endDateInput.setCustomValidity('');
+            }
+        }
+    }
+    
+    if (startDateInput && endDateInput) {
+        startDateInput.addEventListener('change', validateDates);
+        endDateInput.addEventListener('change', validateDates);
+    }
+});
+</script>
+
+<style>
+/* Timetable Preview Styles */
+.timetable-preview {
+    font-size: 0.9rem;
+    margin-bottom: 0;
+}
+
+.timetable-preview .time-slot {
+    background-color: #f8f9fa;
+    vertical-align: middle;
+    font-weight: 500;
+}
+
+.timetable-preview .timetable-cell {
+    height: 70px;
+    vertical-align: middle;
+    padding: 8px;
+}
+
+.break-period {
+    background: linear-gradient(135deg, #fff3e0 0%, #fce4ec 100%);
+    border-radius: 6px;
+    padding: 8px;
+    height: 100%;
+    border-left: 3px solid #ff9800;
+    color: #e65100;
+}
+
+.empty-period {
+    background: linear-gradient(135deg, #f0f8f0 0%, #e8f5e8 100%);
+    border-radius: 6px;
+    padding: 8px;
+    height: 100%;
+    border-left: 3px solid #4caf50;
+    color: #2e7d32;
+    border: 2px dashed #4caf50;
+    opacity: 0.7;
+}
+
+.empty-period:hover {
+    opacity: 1;
+    transform: scale(1.02);
+    transition: all 0.2s ease;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .timetable-preview {
+        font-size: 0.8rem;
+    }
+    
+    .timetable-preview .timetable-cell {
+        height: 50px;
+        padding: 4px;
+    }
+    
+    .break-period, .empty-period {
+        padding: 4px;
+    }
+}
+</style>
+
+{% endblock %}

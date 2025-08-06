@@ -1,0 +1,320 @@
+{% extends 'teacher_portal/base.html' %}
+{% load static %}
+
+{% block title %}Notification Detail{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2 class="mb-0">Notification Detail</h2>
+                <a href="{% url 'teacher_portal:timetable_notifications' %}" class="btn btn-secondary">
+                    <i class="bi bi-arrow-left"></i> Back to Notifications
+                </a>
+            </div>
+
+            <!-- Notification Card -->
+            <div class="card notification-detail-card">
+                <div class="card-header">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="d-flex align-items-center">
+                            {% if not notification.is_read %}
+                                <span class="badge bg-primary me-2">New</span>
+                            {% endif %}
+                            <span class="badge bg-{% if notification.notification_type == 'new' %}success{% elif notification.notification_type == 'update' %}warning{% else %}info{% endif %} me-2">
+                                {% if notification.notification_type == 'new' %}
+                                    <i class="bi bi-plus-circle"></i> New Timetable
+                                {% elif notification.notification_type == 'update' %}
+                                    <i class="bi bi-pencil"></i> Updated
+                                {% else %}
+                                    <i class="bi bi-info-circle"></i> Info
+                                {% endif %}
+                            </span>
+                            <h5 class="mb-0">{{ notification.title }}</h5>
+                        </div>
+                        <small class="text-muted">
+                            {{ notification.created_at|date:"M d, Y H:i" }}
+                        </small>
+                    </div>
+                </div>
+                
+                <div class="card-body">
+                    <!-- Notification Message -->
+                    <div class="notification-message mb-4">
+                        <p class="lead">{{ notification.message|linebreaks }}</p>
+                    </div>
+
+                    <!-- Timetable Information -->
+                    {% if notification.timetable %}
+                    <div class="timetable-info-card mb-4">
+                        <h6 class="text-primary mb-3">
+                            <i class="bi bi-calendar3"></i> Related Timetable
+                        </h6>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <div class="info-item">
+                                    <small class="text-muted">Class</small>
+                                    <div class="fw-bold">{{ notification.timetable.student_class }}</div>
+                                </div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <div class="info-item">
+                                    <small class="text-muted">Academic Year</small>
+                                    <div class="fw-bold">{{ notification.timetable.academic_year.year }}</div>
+                                </div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <div class="info-item">
+                                    <small class="text-muted">Term</small>
+                                    <div>
+                                        <span class="badge bg-primary">{{ notification.timetable.get_term_display }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <div class="info-item">
+                                    <small class="text-muted">Status</small>
+                                    <div>
+                                        {% if notification.timetable.is_active %}
+                                            <span class="badge bg-success">Active</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">Inactive</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-12 mb-3">
+                                <div class="info-item">
+                                    <small class="text-muted">Effective Period</small>
+                                    <div class="fw-bold">
+                                        {{ notification.timetable.start_date|date:"M d, Y" }} - 
+                                        {{ notification.timetable.end_date|date:"M d, Y" }}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- My Periods in this Timetable -->
+                        {% if my_periods %}
+                        <div class="my-periods-section mt-4">
+                            <h6 class="text-success mb-3">
+                                <i class="bi bi-person-check"></i> My Periods in this Timetable
+                            </h6>
+                            <div class="row">
+                                {% for period in my_periods %}
+                                <div class="col-md-6 mb-2">
+                                    <div class="period-item">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <strong class="text-success">{{ period.subject.name }}</strong>
+                                                <div class="small text-muted">
+                                                    {{ period.get_day_display }} - 
+                                                    {{ period.time_slot.start_time|time:"H:i" }} to 
+                                                    {{ period.time_slot.end_time|time:"H:i" }}
+                                                    {% if period.room %}
+                                                    <br><i class="bi bi-geo-alt"></i> {{ period.room }}
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+                                            <span class="badge bg-light text-dark">
+                                                {{ period.time_slot.duration }}min
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        <!-- Action Buttons -->
+                        <div class="d-flex justify-content-center mt-4">
+                            <a href="{% url 'teacher_portal:view_my_timetable' notification.timetable.id %}" 
+                               class="btn btn-primary me-2">
+                                <i class="bi bi-calendar3"></i> View Full Timetable
+                            </a>
+                            <a href="{% url 'teacher_portal:my_weekly_schedule' %}" 
+                               class="btn btn-outline-primary">
+                                <i class="bi bi-calendar-week"></i> Weekly Schedule
+                            </a>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- Sender Information -->
+                    <div class="sender-info mt-4 pt-4 border-top">
+                        <div class="d-flex align-items-center">
+                            <i class="bi bi-person-circle text-muted me-2"></i>
+                            <div>
+                                <small class="text-muted">Sent by</small>
+                                <div class="fw-bold">
+                                    {{ notification.sender.get_full_name|default:notification.sender.username }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card Footer -->
+                <div class="card-footer">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            {% if not notification.is_read %}
+                            <button type="button" 
+                                    class="btn btn-success btn-sm mark-read-btn"
+                                    data-notification-id="{{ notification.id }}">
+                                <i class="bi bi-check"></i> Mark as Read
+                            </button>
+                            {% else %}
+                            <span class="text-success">
+                                <i class="bi bi-check-circle-fill"></i> Read on {{ notification.read_at|date:"M d, Y H:i" }}
+                            </span>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="text-muted small">
+                            Notification ID: {{ notification.id }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Related Actions -->
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h6 class="mb-0">
+                        <i class="bi bi-lightning"></i> Quick Actions
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4 mb-2">
+                            <a href="{% url 'teacher_portal:my_timetables' %}" class="btn btn-outline-primary w-100">
+                                <i class="bi bi-calendar3"></i> All My Timetables
+                            </a>
+                        </div>
+                        <div class="col-md-4 mb-2">
+                            <a href="{% url 'teacher_portal:my_weekly_schedule' %}" class="btn btn-outline-info w-100">
+                                <i class="bi bi-calendar-week"></i> Weekly Schedule
+                            </a>
+                        </div>
+                        <div class="col-md-4 mb-2">
+                            <a href="{% url 'teacher_portal:timetable_notifications' %}" class="btn btn-outline-secondary w-100">
+                                <i class="bi bi-bell"></i> All Notifications
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Handle mark as read button
+    const markReadBtn = document.querySelector('.mark-read-btn');
+    if (markReadBtn) {
+        markReadBtn.addEventListener('click', function() {
+            const notificationId = this.dataset.notificationId;
+            markAsRead(notificationId);
+        });
+    }
+});
+
+function markAsRead(notificationId) {
+    fetch(`{% url 'teacher_portal:mark_timetable_notification_read' 0 %}`.replace('0', notificationId), {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+            'Content-Type': 'application/json',
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showSuccessAlert('Success!', 'Notification marked as read');
+            setTimeout(() => location.reload(), 1500);
+        } else {
+            showErrorAlert('Error!', data.message || 'Failed to mark notification as read');
+        }
+    })
+    .catch(error => {
+        showErrorAlert('Error!', 'An error occurred while updating the notification');
+    });
+}
+</script>
+
+<style>
+.notification-detail-card {
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.notification-message {
+    background: #f8f9fa;
+    padding: 20px;
+    border-radius: 8px;
+    border-left: 4px solid #007bff;
+}
+
+.timetable-info-card {
+    background: #f8f9fa;
+    padding: 20px;
+    border-radius: 8px;
+    border-left: 4px solid #28a745;
+}
+
+.info-item {
+    background: white;
+    padding: 12px;
+    border-radius: 6px;
+    border: 1px solid #e9ecef;
+}
+
+.my-periods-section {
+    background: #f0f8f0;
+    padding: 15px;
+    border-radius: 8px;
+    border: 1px solid #d4edda;
+}
+
+.period-item {
+    background: white;
+    padding: 10px;
+    border-radius: 6px;
+    border: 1px solid #d4edda;
+    margin-bottom: 8px;
+}
+
+.sender-info {
+    background: #f8f9fa;
+    padding: 15px;
+    border-radius: 8px;
+}
+
+@media (max-width: 768px) {
+    .notification-detail-card .card-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    
+    .notification-detail-card .card-header h5 {
+        margin-top: 10px;
+    }
+    
+    .card-footer {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    
+    .card-footer > div:first-child {
+        margin-bottom: 10px;
+    }
+}
+</style>
+
+<!-- CSRF Token for AJAX requests -->
+{% csrf_token %}
+{% endblock %}

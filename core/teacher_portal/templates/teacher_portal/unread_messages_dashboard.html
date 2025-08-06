@@ -1,0 +1,352 @@
+{% extends 'teacher_portal/base.html' %}
+
+{% block title %}Unread Messages Dashboard{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">Unread Messages Dashboard</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group me-2">
+            <a href="{% url 'teacher_portal:messages_list' %}" class="btn btn-outline-primary">
+                <i class="bi bi-envelope me-2"></i>All Messages
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Statistics Cards -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card text-white bg-danger">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4 class="card-title">{{ unread_messages }}</h4>
+                        <p class="card-text">Unread Messages</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="bi bi-envelope-exclamation display-4"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-white bg-warning">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4 class="card-title">{{ unread_admin_replies_count }}</h4>
+                        <p class="card-text">Unread Admin Replies</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="bi bi-reply-all display-4"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-white bg-success">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4 class="card-title">{{ read_messages }}</h4>
+                        <p class="card-text">Read Messages</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="bi bi-envelope-check display-4"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-white bg-info">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4 class="card-title">{{ total_messages }}</h4>
+                        <p class="card-text">Total Messages</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="bi bi-envelope display-4"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Priority Distribution Chart -->
+    <div class="col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-pie-chart me-2"></i>Unread Messages by Priority
+                </h5>
+            </div>
+            <div class="card-body">
+                <canvas id="priorityChart" width="400" height="200"></canvas>
+                <div class="mt-3">
+                    <div class="row text-center">
+                        <div class="col-3">
+                            <span class="badge bg-danger">{{ priority_stats.urgent }}</span>
+                            <small class="d-block text-muted">Urgent</small>
+                        </div>
+                        <div class="col-3">
+                            <span class="badge bg-warning">{{ priority_stats.high }}</span>
+                            <small class="d-block text-muted">High</small>
+                        </div>
+                        <div class="col-3">
+                            <span class="badge bg-info">{{ priority_stats.normal }}</span>
+                            <small class="d-block text-muted">Normal</small>
+                        </div>
+                        <div class="col-3">
+                            <span class="badge bg-secondary">{{ priority_stats.low }}</span>
+                            <small class="d-block text-muted">Low</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Read vs Unread Chart -->
+    <div class="col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-bar-chart me-2"></i>Message Status Overview
+                </h5>
+            </div>
+            <div class="card-body">
+                <canvas id="statusChart" width="400" height="200"></canvas>
+                <div class="mt-3">
+                    <div class="row text-center">
+                        <div class="col-4">
+                            <span class="badge bg-danger">{{ unread_messages }}</span>
+                            <small class="d-block text-muted">Unread</small>
+                        </div>
+                        <div class="col-4">
+                            <span class="badge bg-success">{{ read_messages }}</span>
+                            <small class="d-block text-muted">Read</small>
+                        </div>
+                        <div class="col-4">
+                            <span class="badge bg-warning">{{ unread_admin_replies_count }}</span>
+                            <small class="d-block text-muted">Admin Replies</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Activity -->
+<div class="row mt-4">
+    <div class="col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-clock-history me-2"></i>Recent Unread Messages
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if unread_message_reads %}
+                    {% for message_read in unread_message_reads %}
+                        <div class="d-flex justify-content-between align-items-center border-bottom py-2">
+                            <div>
+                                <a href="{% url 'teacher_portal:message_detail' message_read.message.id %}" 
+                                   class="text-decoration-none">
+                                    <strong>{{ message_read.message.title|truncatechars:40 }}</strong>
+                                </a>
+                                <small class="text-muted d-block">
+                                    From: {{ message_read.message.sender.name }}
+                                </small>
+                            </div>
+                            <div class="text-end">
+                                <span class="badge 
+                                    {% if message_read.message.priority == 'urgent' %}bg-danger
+                                    {% elif message_read.message.priority == 'high' %}bg-warning
+                                    {% elif message_read.message.priority == 'normal' %}bg-info
+                                    {% else %}bg-secondary
+                                    {% endif %}">
+                                    {{ message_read.message.get_priority_display }}
+                                </span>
+                                <small class="text-muted d-block">
+                                    {{ message_read.message.created_at|date:"M d, H:i" }}
+                                </small>
+                            </div>
+                        </div>
+                    {% endfor %}
+                    <div class="text-center mt-3">
+                        <a href="{% url 'teacher_portal:messages_list' %}" class="btn btn-outline-primary btn-sm">
+                            View All Messages
+                        </a>
+                    </div>
+                {% else %}
+                    <div class="text-center py-4">
+                        <i class="bi bi-check-circle display-4 text-success"></i>
+                        <h6 class="mt-2">All Caught Up!</h6>
+                        <p class="text-muted">No unread messages.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-shield-check me-2"></i>Recent Admin Replies
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if recent_admin_replies %}
+                    {% for admin_reply in recent_admin_replies %}
+                        <div class="d-flex justify-content-between align-items-center border-bottom py-2">
+                            <div>
+                                <a href="{% url 'teacher_portal:message_detail' admin_reply.teacher_reply.message.id %}" 
+                                   class="text-decoration-none">
+                                    <strong>{{ admin_reply.teacher_reply.message.title|truncatechars:30 }}</strong>
+                                </a>
+                                <small class="text-success d-block">
+                                    Reply from: {{ admin_reply.admin.name }}
+                                </small>
+                            </div>
+                            <div class="text-end">
+                                <span class="badge bg-success">Private</span>
+                                <small class="text-muted d-block">
+                                    {{ admin_reply.created_at|date:"M d, H:i" }}
+                                </small>
+                            </div>
+                        </div>
+                    {% endfor %}
+                    <div class="text-center mt-3">
+                        <a href="{% url 'teacher_portal:messages_list' %}" class="btn btn-outline-success btn-sm">
+                            View All Messages
+                        </a>
+                    </div>
+                {% else %}
+                    <div class="text-center py-4">
+                        <i class="bi bi-chat-left-text display-4 text-muted"></i>
+                        <h6 class="mt-2">No Admin Replies</h6>
+                        <p class="text-muted">No recent admin replies.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{{ priority_stats|json_script:"priority-data" }}
+{{ unread_messages|json_script:"unread-count" }}
+{{ read_messages|json_script:"read-count" }}
+{{ unread_admin_replies_count|json_script:"admin-replies-count" }}
+
+<script>
+// Get data from JSON scripts
+const priorityData = JSON.parse(document.getElementById('priority-data').textContent);
+const unreadCount = JSON.parse(document.getElementById('unread-count').textContent) || 0;
+const readCount = JSON.parse(document.getElementById('read-count').textContent) || 0;
+const adminRepliesCount = JSON.parse(document.getElementById('admin-replies-count').textContent) || 0;
+
+// Priority Distribution Pie Chart
+const priorityCtx = document.getElementById('priorityChart').getContext('2d');
+const priorityChart = new Chart(priorityCtx, {
+    type: 'doughnut',
+    data: {
+        labels: ['Urgent', 'High', 'Normal', 'Low'],
+        datasets: [{
+            data: [
+                priorityData.urgent || 0,
+                priorityData.high || 0,
+                priorityData.normal || 0,
+                priorityData.low || 0
+            ],
+            backgroundColor: [
+                '#dc3545',
+                '#ffc107',
+                '#0dcaf0',
+                '#6c757d'
+            ],
+            borderWidth: 2,
+            borderColor: '#fff'
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'bottom'
+            }
+        }
+    }
+});
+
+// Status Bar Chart
+const statusCtx = document.getElementById('statusChart').getContext('2d');
+const statusChart = new Chart(statusCtx, {
+    type: 'bar',
+    data: {
+        labels: ['Unread Messages', 'Read Messages', 'Admin Replies'],
+        datasets: [{
+            data: [
+                unreadCount,
+                readCount,
+                adminRepliesCount
+            ],
+            backgroundColor: [
+                '#dc3545',
+                '#198754',
+                '#ffc107'
+            ],
+            borderWidth: 1,
+            borderColor: [
+                '#dc3545',
+                '#198754',
+                '#ffc107'
+            ]
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                display: false
+            }
+        },
+        scales: {
+            y: {
+                beginAtZero: true,
+                ticks: {
+                    stepSize: 1
+                }
+            }
+        }
+    }
+});
+</script>
+
+<style>
+.card {
+    transition: all 0.3s ease;
+}
+
+.card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1) !important;
+}
+
+#priorityChart, #statusChart {
+    height: 200px !important;
+}
+</style>
+{% endblock %}
